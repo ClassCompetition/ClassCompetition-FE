@@ -1,12 +1,12 @@
-import { createBrowserRouter } from "react-router-dom";
-import App from "./App";
+import { createBrowserRouter } from 'react-router-dom'
+import App from './App'
 
 const router = createBrowserRouter([
   {
-    path: "/",
+    path: '/',
     element: <App />,
     children: [],
   },
-]);
+])
 
-export default router;
+export default router
