@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -7,6 +7,7 @@ import { InviteCodeInput } from '@/components/team-join/InviteCodeInput'
 import { TeamInfo } from '@/components/team-join/TeamInfo'
 import { ApplicationForm } from '@/components/team-join/ApplicationForm'
 import { JoinSuccessMessage } from '@/components/team-join/JoinSuccessMessage'
+import { useUser } from '@/contexts/UserContext'
 
 const mockTeams = {
   EAGLE2026: {
@@ -53,6 +54,7 @@ const mockTeams = {
 
 export default function TeamJoin() {
   const navigate = useNavigate()
+  const { user } = useUser()
   const [searchParams] = useSearchParams()
   const [inviteCode, setInviteCode] = useState(searchParams.get('inviteCode') || '')
   const [searchResult, setSearchResult] = useState(null)
@@ -67,6 +69,29 @@ export default function TeamJoin() {
   const [preferredFoot, setPreferredFoot] = useState('')
   const [height, setHeight] = useState('')
   const [introduction, setIntroduction] = useState('')
+
+  // 프로필에서 기본값 로드
+  useEffect(() => {
+    if (searchResult && user.sportProfiles) {
+      if (searchResult.sportType === 'lol') {
+        // LoL 프로필 로드
+        const lolProfile = user.sportProfiles.lol
+        if (lolProfile) {
+          setSelectedPosition(lolProfile.mainLane || '')
+          setTier(lolProfile.tier || '')
+          setMainChampions(lolProfile.mainChampions || '')
+        }
+      } else {
+        // 일반 스포츠 프로필 로드 (축구, 풋살, 농구)
+        const generalProfile = user.sportProfiles.general
+        if (generalProfile) {
+          setSelectedPosition(generalProfile.mainPosition || '')
+          setPreferredFoot(generalProfile.mainFoot || '')
+          setHeight(generalProfile.height || '')
+        }
+      }
+    }
+  }, [searchResult, user.sportProfiles])
 
   const handleSearch = async () => {
     if (!inviteCode) return

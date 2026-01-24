@@ -1,0 +1,435 @@
+import { useState, useRef } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import {
+  ArrowLeft,
+  Camera,
+  Crown,
+  Edit,
+  Trophy,
+  Users,
+  Target,
+  TrendingUp,
+  Medal,
+  LogOut,
+} from 'lucide-react'
+import { useUser } from '@/contexts/UserContext'
+import { SportProfilesSection } from '@/components/profile/SportProfilesSection'
+
+// Mock user data
+const userData = {
+  id: '1',
+  name: '김철수',
+  email: 'kim@university.ac.kr',
+  nickname: 'Tiger철수',
+  department: '컴퓨터공학과',
+  joinedAt: '2025.12.01',
+  points: 1500,
+  totalPredictions: 24,
+  correctPredictions: 15,
+  teams: [
+    { id: '1', name: '컴공 Tigers', sport: 'LoL', role: 'leader' },
+    { id: '2', name: '컴공 FC', sport: '축구', role: 'member' },
+  ],
+  tournamentHistory: [
+    { id: '1', name: '2025 학과 대항전', result: '준우승', team: '컴공 Tigers' },
+    { id: '2', name: '2025 가을 리그', result: '8강', team: '컴공 Tigers' },
+  ],
+  recentPredictions: [
+    {
+      match: '컴공 Tigers vs 전자 Eagles',
+      prediction: '컴공 Tigers',
+      result: '적중',
+      points: '+150',
+    },
+    {
+      match: '기계 Wolves vs 화공 Phoenix',
+      prediction: '화공 Phoenix',
+      result: '적중',
+      points: '+120',
+    },
+    { match: '건축 Bears vs 경영 Lions', prediction: '건축 Bears', result: '실패', points: '-50' },
+  ],
+}
+
+export default function Profile() {
+  const navigate = useNavigate()
+  const { user, updateUser, updateAvatar } = useUser()
+  const fileInputRef = useRef(null)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editForm, setEditForm] = useState({
+    nickname: user.nickname,
+    department: user.department,
+  })
+
+  const predictionRate = Math.round((userData.correctPredictions / userData.totalPredictions) * 100)
+
+  const handleSaveProfile = () => {
+    updateUser(editForm)
+    setIsEditing(false)
+  }
+
+  const handleLogout = () => {
+    // In production, this would clear session/token
+    navigate('/')
+  }
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // 파일 크기 체크 (5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('파일 크기는 5MB 이하여야 합니다.')
+        return
+      }
+
+      // 이미지 파일 체크
+      if (!file.type.startsWith('image/')) {
+        alert('이미지 파일만 업로드 가능합니다.')
+        return
+      }
+
+      // FileReader로 이미지를 Base64로 변환하여 로컬 스토리지에 저장
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        updateAvatar(reader.result)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  return (
+    <div className='space-y-6'>
+      {/* Back Button */}
+      <Link
+        to='/dashboard'
+        className='inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
+      >
+        <ArrowLeft className='h-4 w-4' />
+        대시보드로
+      </Link>
+
+      {/* Profile Header */}
+      <Card className='border-border bg-card'>
+        <CardContent className='pt-6'>
+          <div className='flex flex-col items-center gap-6 sm:flex-row sm:items-start'>
+            {/* Avatar */}
+            <div className='relative'>
+              <Avatar className='h-24 w-24 border-4 border-primary/20'>
+                {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+                <AvatarFallback className='bg-primary/10 text-2xl text-primary'>
+                  {user.name[0]}
+                </AvatarFallback>
+              </Avatar>
+              <input
+                ref={fileInputRef}
+                type='file'
+                accept='image/*'
+                className='hidden'
+                onChange={handleFileChange}
+              />
+              <button
+                onClick={handleAvatarClick}
+                className='absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105'
+              >
+                <Camera className='h-4 w-4' />
+              </button>
+            </div>
+
+            {/* User Info */}
+            <div className='flex-1 text-center sm:text-left'>
+              <div className='flex flex-col items-center gap-2 sm:flex-row'>
+                <h1 className='text-2xl font-bold text-foreground'>{user.name}</h1>
+                <Badge variant='outline' className='text-muted-foreground'>
+                  @{user.nickname}
+                </Badge>
+              </div>
+              <p className='mt-1 text-muted-foreground'>{user.email}</p>
+              <p className='text-sm text-muted-foreground'>{user.department}</p>
+            </div>
+
+            {/* Edit Button */}
+            <Dialog open={isEditing} onOpenChange={setIsEditing}>
+              <DialogTrigger asChild>
+                <Button variant='outline' size='sm'>
+                  <Edit className='mr-2 h-4 w-4' />
+                  프로필 수정
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>프로필 수정</DialogTitle>
+                  <DialogDescription>프로필 정보를 수정하세요.</DialogDescription>
+                </DialogHeader>
+                <div className='space-y-4 py-4'>
+                  <div className='space-y-2'>
+                    <Label htmlFor='nickname'>닉네임</Label>
+                    <Input
+                      id='nickname'
+                      value={editForm.nickname}
+                      onChange={(e) => setEditForm({ ...editForm, nickname: e.target.value })}
+                    />
+                  </div>
+                  <div className='space-y-2'>
+                    <Label htmlFor='department'>소속</Label>
+                    <Input
+                      id='department'
+                      value={editForm.department}
+                      onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant='outline' onClick={() => setIsEditing(false)}>
+                    취소
+                  </Button>
+                  <Button onClick={handleSaveProfile}>저장</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Stats Cards */}
+      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+        <Card className='border-border bg-card'>
+          <CardContent className='pt-6'>
+            <div className='flex items-center justify-between'>
+              <div>
+                <p className='text-sm text-muted-foreground'>보유 포인트</p>
+                <p className='text-2xl font-bold text-primary'>{user.points.toLocaleString()} P</p>
+              </div>
+              <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
+                <Trophy className='h-5 w-5 text-primary' />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className='border-border bg-card'>
+          <CardContent className='pt-6'>
+            <div className='flex items-center justify-between'>
+              <div>
+                <p className='text-sm text-muted-foreground'>소속 팀</p>
+                <p className='text-2xl font-bold text-foreground'>{userData.teams.length}개</p>
+              </div>
+              <div className='flex h-10 w-10 items-center justify-center rounded-full bg-[#71BF50]/10'>
+                <Users className='h-5 w-5 text-[#71BF50]' />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className='border-border bg-card'>
+          <CardContent className='pt-6'>
+            <div className='flex items-center justify-between'>
+              <div>
+                <p className='text-sm text-muted-foreground'>총 예측</p>
+                <p className='text-2xl font-bold text-foreground'>{userData.totalPredictions}회</p>
+              </div>
+              <div className='flex h-10 w-10 items-center justify-center rounded-full bg-[#ECA063]/10'>
+                <Target className='h-5 w-5 text-[#ECA063]' />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className='border-border bg-card'>
+          <CardContent className='pt-6'>
+            <div className='flex items-center justify-between'>
+              <div>
+                <p className='text-sm text-muted-foreground'>적중률</p>
+                <p className='text-2xl font-bold text-foreground'>{predictionRate}%</p>
+              </div>
+              <div className='flex h-10 w-10 items-center justify-center rounded-full bg-[#F3CC4F]/10'>
+                <TrendingUp className='h-5 w-5 text-[#D46934]' />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabs */}
+      <Tabs defaultValue='teams' className='space-y-6'>
+        <TabsList className='bg-muted'>
+          <TabsTrigger value='teams'>소속 팀</TabsTrigger>
+          <TabsTrigger value='history'>대회 기록</TabsTrigger>
+          <TabsTrigger value='predictions'>예측 기록</TabsTrigger>
+        </TabsList>
+
+        {/* Teams Tab */}
+        <TabsContent value='teams'>
+          <div className='grid gap-4 sm:grid-cols-2'>
+            {userData.teams.map((team) => (
+              <Link key={team.id} to={`/dashboard/teams/${team.id}`}>
+                <Card className='border-border bg-card transition-colors hover:border-primary/50'>
+                  <CardContent className='flex items-center gap-4 pt-6'>
+                    <div className='flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10'>
+                      <Users className='h-6 w-6 text-primary' />
+                    </div>
+                    <div className='flex-1'>
+                      <div className='flex items-center gap-2'>
+                        <h3 className='font-semibold text-foreground'>{team.name}</h3>
+                        {team.role === 'leader' && <Crown className='h-4 w-4 text-[#F3CC4F]' />}
+                      </div>
+                      <div className='flex items-center gap-2'>
+                        <Badge variant='secondary'>{team.sport}</Badge>
+                        <span className='text-xs text-muted-foreground'>
+                          {team.role === 'leader' ? '팀장' : '팀원'}
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* History Tab */}
+        <TabsContent value='history'>
+          <Card className='border-border bg-card'>
+            <CardHeader>
+              <CardTitle className='text-foreground'>대회 참가 기록</CardTitle>
+              <CardDescription>참가한 대회 및 성적</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className='space-y-4'>
+                {userData.tournamentHistory.map((tournament) => (
+                  <div
+                    key={tournament.id}
+                    className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'
+                  >
+                    <div className='flex items-center gap-4'>
+                      <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
+                        <Medal className='h-5 w-5 text-primary' />
+                      </div>
+                      <div>
+                        <p className='font-medium text-foreground'>{tournament.name}</p>
+                        <p className='text-sm text-muted-foreground'>{tournament.team}</p>
+                      </div>
+                    </div>
+                    <Badge
+                      className={
+                        tournament.result === '우승'
+                          ? 'bg-[#F3CC4F] text-[#1a1a2e]'
+                          : tournament.result === '준우승'
+                            ? 'bg-gray-300 text-gray-800'
+                            : 'bg-[#D46934]/10 text-[#D46934]'
+                      }
+                    >
+                      {tournament.result}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Predictions Tab */}
+        <TabsContent value='predictions'>
+          <Card className='border-border bg-card'>
+            <CardHeader>
+              <CardTitle className='text-foreground'>최근 예측 기록</CardTitle>
+              <CardDescription>
+                적중: {userData.correctPredictions}회 / 총 {userData.totalPredictions}회
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className='space-y-3'>
+                {userData.recentPredictions.map((pred, index) => (
+                  <div
+                    key={index}
+                    className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'
+                  >
+                    <div>
+                      <p className='font-medium text-foreground'>{pred.match}</p>
+                      <p className='text-sm text-muted-foreground'>예측: {pred.prediction}</p>
+                    </div>
+                    <div className='flex items-center gap-3'>
+                      <Badge
+                        variant={pred.result === '적중' ? 'default' : 'destructive'}
+                        className={pred.result === '적중' ? 'bg-[#71BF50]/10 text-[#71BF50]' : ''}
+                      >
+                        {pred.result}
+                      </Badge>
+                      <span
+                        className={`font-bold ${
+                          pred.points.startsWith('+') ? 'text-[#71BF50]' : 'text-destructive'
+                        }`}
+                      >
+                        {pred.points}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Sport Profiles Section */}
+      <SportProfilesSection />
+
+      {/* Logout Section */}
+      <Card className='border-border bg-card'>
+        <CardHeader>
+          <CardTitle className='text-foreground'>계정 관리</CardTitle>
+          <CardDescription>계정 관련 설정을 관리합니다</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant='destructive' className='w-full sm:w-auto'>
+                <LogOut className='mr-2 h-4 w-4' />
+                로그아웃
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>로그아웃 하시겠습니까?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  현재 세션에서 로그아웃됩니다. 다시 로그인하여 서비스를 이용하실 수 있습니다.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>취소</AlertDialogCancel>
+                <AlertDialogAction onClick={handleLogout}>로그아웃</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

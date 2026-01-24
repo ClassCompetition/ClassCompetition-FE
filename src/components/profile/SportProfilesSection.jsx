@@ -1,0 +1,354 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { Edit, Plus, Gamepad2, Target, Loader2, AlertCircle } from 'lucide-react'
+import { useUser } from '@/contexts/UserContext'
+import { fetchRiotProfile } from '@/services/riotApi'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+
+const sportTypes = [
+  { value: 'general', label: '일반 스포츠 (축구/풋살/농구)', icon: Target },
+  { value: 'lol', label: '리그 오브 레전드', icon: Gamepad2 },
+]
+
+export function SportProfilesSection() {
+  const { user, updateSportProfile } = useUser()
+  const [selectedSport, setSelectedSport] = useState(null)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [formData, setFormData] = useState({})
+  const [isLoadingRiot, setIsLoadingRiot] = useState(false)
+  const [riotError, setRiotError] = useState(null)
+  const [searchNickname, setSearchNickname] = useState('')
+
+  // sportProfiles가 없으면 빈 객체로 처리
+  const sportProfiles = user.sportProfiles || {
+    general: null,
+    lol: null,
+  }
+
+  const handleOpenDialog = (sport) => {
+    setSelectedSport(sport)
+    setRiotError(null)
+    const existingProfile = sportProfiles[sport]
+    if (existingProfile) {
+      setFormData(existingProfile)
+      if (sport === 'lol') {
+        setSearchNickname(existingProfile.lolNickname || '')
+      }
+    } else {
+      // 초기값 설정
+      if (sport === 'lol') {
+        setFormData({
+          mainChampions: '',
+          mainLane: '',
+          lolNickname: '',
+          tier: '',
+        })
+        setSearchNickname('')
+      } else {
+        setFormData({
+          height: '',
+          weight: '',
+          mainHand: '',
+          mainFoot: '',
+          mainPosition: '',
+        })
+      }
+    }
+    setIsDialogOpen(true)
+  }
+
+  const handleFetchRiotData = async () => {
+    if (!searchNickname.trim()) {
+      setRiotError('소환사 닉네임을 입력해주세요.')
+      return
+    }
+
+    setIsLoadingRiot(true)
+    setRiotError(null)
+
+    const result = await fetchRiotProfile(searchNickname)
+
+    if (result.success) {
+      setFormData({
+        lolNickname: result.data.summonerName,
+        mainLane: result.data.mainLane,
+        mainChampions: result.data.mainChampions.join(', '),
+        tier: result.data.tier,
+      })
+      setRiotError(null)
+    } else {
+      setRiotError(result.error)
+    }
+
+    setIsLoadingRiot(false)
+  }
+
+  const handleSave = () => {
+    updateSportProfile(selectedSport, formData)
+    setIsDialogOpen(false)
+    setFormData({})
+    setSelectedSport(null)
+  }
+
+  const handleCancel = () => {
+    setIsDialogOpen(false)
+    setFormData({})
+    setSelectedSport(null)
+    setRiotError(null)
+    setSearchNickname('')
+  }
+
+  const getSportIcon = (sportValue) => {
+    const sport = sportTypes.find((s) => s.value === sportValue)
+    return sport ? sport.icon : Target
+  }
+
+  return (
+    <Card className='border-border bg-card'>
+      <CardHeader>
+        <CardTitle className='text-foreground'>스포츠 프로필</CardTitle>
+        <CardDescription>종목별 상세 정보를 관리하세요. 팀 참가 신청 시 기본값으로 사용됩니다.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className='grid gap-4 sm:grid-cols-2'>
+          {sportTypes.map((sport) => {
+            const profile = sportProfiles[sport.value]
+            const Icon = sport.icon
+            const hasProfile = profile !== null
+
+            return (
+              <div
+                key={sport.value}
+                className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'
+              >
+                <div className='flex items-center gap-3'>
+                  <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
+                    <Icon className='h-5 w-5 text-primary' />
+                  </div>
+                  <div>
+                    <p className='font-medium text-foreground'>{sport.label}</p>
+                    <p className='text-xs text-muted-foreground'>
+                      {hasProfile ? '프로필 작성 완료' : '프로필 미작성'}
+                    </p>
+                  </div>
+                </div>
+                <Dialog open={isDialogOpen && selectedSport === sport.value} onOpenChange={setIsDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant={hasProfile ? 'outline' : 'default'}
+                      size='sm'
+                      onClick={() => handleOpenDialog(sport.value)}
+                    >
+                      {hasProfile ? (
+                        <>
+                          <Edit className='mr-1 h-3 w-3' />
+                          수정
+                        </>
+                      ) : (
+                        <>
+                          <Plus className='mr-1 h-3 w-3' />
+                          생성
+                        </>
+                      )}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className='max-h-[90vh] overflow-y-auto'>
+                    <DialogHeader>
+                      <DialogTitle>{sport.label} 프로필 {hasProfile ? '수정' : '생성'}</DialogTitle>
+                      <DialogDescription>
+                        {sport.label} 종목의 상세 정보를 입력하세요. 이 정보는 팀 참가 신청 시 기본값으로 사용됩니다.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className='space-y-4 py-4'>
+                      {sport.value === 'lol' ? (
+                        <>
+                          <div className='space-y-2'>
+                            <Label htmlFor='searchNickname'>소환사 닉네임으로 불러오기</Label>
+                            <div className='flex gap-2'>
+                              <Input
+                                id='searchNickname'
+                                placeholder='소환사 닉네임 입력'
+                                value={searchNickname}
+                                onChange={(e) => setSearchNickname(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    handleFetchRiotData()
+                                  }
+                                }}
+                                disabled={isLoadingRiot}
+                              />
+                              <Button onClick={handleFetchRiotData} disabled={isLoadingRiot} type='button'>
+                                {isLoadingRiot ? (
+                                  <>
+                                    <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+                                    검색 중
+                                  </>
+                                ) : (
+                                  '불러오기'
+                                )}
+                              </Button>
+                            </div>
+                            <p className='text-xs text-muted-foreground'>
+                              Riot API에서 자동으로 티어, 주 라인, 주 챔피언 정보를 가져옵니다.
+                            </p>
+                          </div>
+
+                          {riotError && (
+                            <Alert variant='destructive'>
+                              <AlertCircle className='h-4 w-4' />
+                              <AlertDescription>{riotError}</AlertDescription>
+                            </Alert>
+                          )}
+
+                          <div className='space-y-2'>
+                            <Label htmlFor='lolNickname'>롤 닉네임</Label>
+                            <Input
+                              id='lolNickname'
+                              placeholder='게임 내 닉네임'
+                              value={formData.lolNickname || ''}
+                              onChange={(e) => setFormData({ ...formData, lolNickname: e.target.value })}
+                              readOnly
+                              className='bg-muted'
+                            />
+                          </div>
+                          <div className='space-y-2'>
+                            <Label htmlFor='mainLane'>주 라인</Label>
+                            <Select
+                              value={formData.mainLane || ''}
+                              onValueChange={(value) => setFormData({ ...formData, mainLane: value })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder='라인 선택' />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {['Top', 'Jungle', 'Mid', 'ADC', 'Support'].map((pos) => (
+                                  <SelectItem key={pos} value={pos}>
+                                    {pos}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className='space-y-2'>
+                            <Label htmlFor='mainChampions'>주 챔피언 (최대 5개)</Label>
+                            <Input
+                              id='mainChampions'
+                              placeholder='예: 아리, 제드, 신드라, 오리아나, 르블랑'
+                              value={formData.mainChampions || ''}
+                              onChange={(e) => setFormData({ ...formData, mainChampions: e.target.value })}
+                              readOnly
+                              className='bg-muted'
+                            />
+                          </div>
+                          <div className='space-y-2'>
+                            <Label htmlFor='tier'>티어</Label>
+                            <Input
+                              id='tier'
+                              placeholder='티어'
+                              value={formData.tier || ''}
+                              readOnly
+                              className='bg-muted'
+                            />
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className='grid grid-cols-2 gap-4'>
+                            <div className='space-y-2'>
+                              <Label htmlFor='height'>키 (cm)</Label>
+                              <Input
+                                id='height'
+                                type='number'
+                                placeholder='170'
+                                value={formData.height || ''}
+                                onChange={(e) => setFormData({ ...formData, height: e.target.value })}
+                              />
+                            </div>
+                            <div className='space-y-2'>
+                              <Label htmlFor='weight'>몸무게 (kg)</Label>
+                              <Input
+                                id='weight'
+                                type='number'
+                                placeholder='65'
+                                value={formData.weight || ''}
+                                onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                              />
+                            </div>
+                          </div>
+                          <div className='space-y-2'>
+                            <Label htmlFor='mainHand'>주 손</Label>
+                            <Select
+                              value={formData.mainHand || ''}
+                              onValueChange={(value) => setFormData({ ...formData, mainHand: value })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder='선택' />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value='오른손'>오른손</SelectItem>
+                                <SelectItem value='왼손'>왼손</SelectItem>
+                                <SelectItem value='양손'>양손</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className='space-y-2'>
+                            <Label htmlFor='mainFoot'>주 발</Label>
+                            <Select
+                              value={formData.mainFoot || ''}
+                              onValueChange={(value) => setFormData({ ...formData, mainFoot: value })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder='선택' />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value='오른발'>오른발</SelectItem>
+                                <SelectItem value='왼발'>왼발</SelectItem>
+                                <SelectItem value='양발'>양발</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className='space-y-2'>
+                            <Label htmlFor='mainPosition'>주 포지션</Label>
+                            <Input
+                              id='mainPosition'
+                              placeholder='예: 축구 - 공격, 풋살 - 공격, 농구 - 포워드'
+                              value={formData.mainPosition || ''}
+                              onChange={(e) => setFormData({ ...formData, mainPosition: e.target.value })}
+                            />
+                            <p className='text-xs text-muted-foreground'>
+                              종목과 포지션을 함께 입력해주세요 (예: 축구 - 공격)
+                            </p>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    <DialogFooter>
+                      <Button variant='outline' onClick={handleCancel}>
+                        취소
+                      </Button>
+                      <Button onClick={handleSave}>저장</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            )
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

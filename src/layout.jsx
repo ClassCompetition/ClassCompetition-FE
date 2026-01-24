@@ -1,33 +1,17 @@
 import { Link, useLocation, Outlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useState } from 'react'
-import {
-  Trophy,
-  Users,
-  Target,
-  LayoutDashboard,
-  Menu,
-  LogOut,
-  Settings,
-  User,
-  ChevronDown,
-  X,
-} from 'lucide-react'
+import { Trophy, Users, Target, LayoutDashboard, Menu, User, X } from 'lucide-react'
+import { useUser } from '@/contexts/UserContext'
 
 const navigation = [
   { name: '대시보드', href: '/dashboard', icon: LayoutDashboard },
   { name: '내 팀', href: '/dashboard/teams', icon: Users },
   { name: '대회', href: '/dashboard/tournaments', icon: Trophy },
   { name: '전술 보드', href: '/dashboard/tactics', icon: Target },
+  { name: '프로필', href: '/dashboard/profile', icon: User },
 ]
 
 function Sidebar({ className }) {
@@ -79,6 +63,7 @@ function Sidebar({ className }) {
 
 export default function DashboardLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { user } = useUser()
 
   return (
     <div className='flex min-h-screen bg-background'>
@@ -123,41 +108,16 @@ export default function DashboardLayout() {
 
           <div className='flex-1' />
 
-          {/* User Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant='ghost' className='gap-2'>
-                <Avatar className='h-8 w-8'>
-                  <AvatarFallback className='bg-primary/10 text-primary'>U</AvatarFallback>
-                </Avatar>
-                <span className='hidden text-sm font-medium text-foreground sm:inline-block'>
-                  사용자
-                </span>
-                <ChevronDown className='h-4 w-4 text-muted-foreground' />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align='end' className='w-48'>
-              <DropdownMenuItem asChild>
-                <Link to='/dashboard/profile'>
-                  <User className='mr-2 h-4 w-4' />
-                  프로필
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to='/dashboard/settings'>
-                  <Settings className='mr-2 h-4 w-4' />
-                  설정
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link to='/' className='text-destructive'>
-                  <LogOut className='mr-2 h-4 w-4' />
-                  로그아웃
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* User Info Display */}
+          <div className='flex items-center gap-2'>
+            <Avatar className='h-8 w-8'>
+              {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+              <AvatarFallback className='bg-primary/10 text-primary'>{user.name[0]}</AvatarFallback>
+            </Avatar>
+            <span className='hidden text-sm font-medium text-foreground sm:inline-block'>
+              {user.name}
+            </span>
+          </div>
         </header>
 
         {/* Page Content */}

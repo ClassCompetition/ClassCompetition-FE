@@ -14,6 +14,7 @@ import TournamentDetail from './pages/TournamentDetail'
 import TournamentSettings from './pages/TournamentSettings'
 import TournamentMatchDetail from './pages/TournamentMatchDetail'
 import Tactics from './pages/Tactics'
+import Profile from './pages/Profile'
 
 const router = createBrowserRouter([
   {
@@ -85,6 +86,10 @@ const router = createBrowserRouter([
           {
             path: 'tactics',
             element: <Tactics />,
+          },
+          {
+            path: 'profile',
+            element: <Profile />,
           },
         ],
       },
