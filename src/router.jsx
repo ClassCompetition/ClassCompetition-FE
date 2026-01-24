@@ -2,8 +2,12 @@ import { createBrowserRouter } from 'react-router-dom'
 import App from './App'
 import DashboardLayout from './layout'
 import Home from './pages/Home'
+import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Teams from './pages/Teams'
+import TeamCreate from './pages/TeamCreate'
+import TeamJoin from './pages/TeamJoin'
+import TeamDetail from './pages/TeamDetail'
 import Tournaments from './pages/Tournaments'
 import TournamentCreate from './pages/TournamentCreate'
 import TournamentDetail from './pages/TournamentDetail'
@@ -19,6 +23,10 @@ const router = createBrowserRouter([
         element: <Home />,
       },
       {
+        path: 'login',
+        element: <Login />,
+      },
+      {
         path: 'dashboard',
         element: <DashboardLayout />,
         children: [
@@ -28,19 +36,41 @@ const router = createBrowserRouter([
           },
           {
             path: 'teams',
-            element: <Teams />,
+            children: [
+              {
+                index: true,
+                element: <Teams />,
+              },
+              {
+                path: 'create',
+                element: <TeamCreate />,
+              },
+              {
+                path: 'join',
+                element: <TeamJoin />,
+              },
+              {
+                path: ':id',
+                element: <TeamDetail />,
+              },
+            ],
           },
           {
             path: 'tournaments',
-            element: <Tournaments />,
-          },
-          {
-            path: 'tournaments/create',
-            element: <TournamentCreate />,
-          },
-          {
-            path: 'tournaments/:id',
-            element: <TournamentDetail />,
+            children: [
+              {
+                index: true,
+                element: <Tournaments />,
+              },
+              {
+                path: 'create',
+                element: <TournamentCreate />,
+              },
+              {
+                path: ':id',
+                element: <TournamentDetail />,
+              },
+            ],
           },
           {
             path: 'tactics',
