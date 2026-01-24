@@ -1,0 +1,157 @@
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { GitBranch, Lock, AlertTriangle, Shuffle, PenTool, RefreshCw } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+export function BracketOperationsSection({
+  tournamentData,
+  byeEnabled,
+  setByeEnabled,
+  bracketGeneration,
+  setBracketGeneration,
+  isInProgress,
+  handleChange,
+}) {
+  return (
+    <Card id='bracket' className='overflow-hidden rounded-2xl border-[#E5E7EB] bg-white shadow-sm'>
+      <CardHeader className='border-b border-[#E5E7EB] bg-[#F7F8FA]/50'>
+        <div className='flex items-center gap-2'>
+          <GitBranch className='h-5 w-5 text-[#529DCB]' />
+          <CardTitle className='text-lg font-bold text-[#111827]'>대진/리그 운영</CardTitle>
+        </div>
+        <CardDescription className='text-xs text-[#6B7280]'>
+          대진표 생성 및 운영 방식을 설정합니다.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className='space-y-6 p-6'>
+        <div className='grid gap-6 lg:grid-cols-2'>
+          <div className='space-y-2'>
+            <Label className='flex items-center gap-2 text-sm font-medium text-[#111827]'>
+              브라켓 크기
+              <Lock className='h-3 w-3 text-[#6B7280]' />
+            </Label>
+            <Input
+              value={`${tournamentData.bracketSize}강`}
+              disabled
+              className='rounded-xl border-[#E5E7EB] bg-[#F7F8FA]'
+            />
+          </div>
+          <div className='flex items-center justify-between rounded-xl border border-[#E5E7EB] p-4'>
+            <div>
+              <Label className='text-sm font-medium text-[#111827]'>부전승 처리</Label>
+              <p className='text-xs text-[#6B7280]'>홀수 팀 참가 시 부전승 자동 배정</p>
+            </div>
+            <Switch
+              checked={byeEnabled}
+              onCheckedChange={(checked) => {
+                setByeEnabled(checked)
+                handleChange()
+              }}
+              disabled={isInProgress}
+            />
+          </div>
+        </div>
+
+        <div className='space-y-3'>
+          <Label
+            className={cn(
+              'text-sm font-medium',
+              isInProgress ? 'text-[#6B7280]' : 'text-[#111827]',
+            )}
+          >
+            대진 생성 방식
+            {isInProgress && (
+              <span className='ml-2 text-xs text-[#ECA063]'>(진행 중에는 변경 불가)</span>
+            )}
+          </Label>
+          <RadioGroup
+            value={bracketGeneration}
+            onValueChange={(value) => {
+              setBracketGeneration(value)
+              handleChange()
+            }}
+            className='grid gap-3 sm:grid-cols-2'
+            disabled={isInProgress}
+          >
+            <Label
+              htmlFor='bracket-random'
+              className={cn(
+                'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all',
+                bracketGeneration === 'random'
+                  ? 'border-[#529DCB] bg-[#529DCB]/5'
+                  : 'border-[#E5E7EB]',
+                isInProgress && 'cursor-not-allowed opacity-60',
+              )}
+            >
+              <RadioGroupItem
+                value='random'
+                id='bracket-random'
+                className='mt-0.5'
+                disabled={isInProgress}
+              />
+              <div className='flex-1'>
+                <div className='flex items-center gap-2'>
+                  <Shuffle className='h-4 w-4 text-[#529DCB]' />
+                  <span className='font-medium text-[#111827]'>랜덤 생성</span>
+                </div>
+                <p className='mt-1 text-xs text-[#6B7280]'>
+                  참가 팀을 무작위로 대진표에 배치합니다.
+                </p>
+              </div>
+            </Label>
+            <Label
+              htmlFor='bracket-manual'
+              className={cn(
+                'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all',
+                bracketGeneration === 'manual'
+                  ? 'border-[#529DCB] bg-[#529DCB]/5'
+                  : 'border-[#E5E7EB]',
+                isInProgress && 'cursor-not-allowed opacity-60',
+              )}
+            >
+              <RadioGroupItem
+                value='manual'
+                id='bracket-manual'
+                className='mt-0.5'
+                disabled={isInProgress}
+              />
+              <div className='flex-1'>
+                <div className='flex items-center gap-2'>
+                  <PenTool className='h-4 w-4 text-[#529DCB]' />
+                  <span className='font-medium text-[#111827]'>직접 작성</span>
+                </div>
+                <p className='mt-1 text-xs text-[#6B7280]'>
+                  대회 관리자가 직접 대진표를 구성합니다.
+                </p>
+              </div>
+            </Label>
+          </RadioGroup>
+        </div>
+
+        <div className='rounded-xl border border-[#ECA063] bg-[#ECA063]/5 p-4'>
+          <div className='flex items-start gap-3'>
+            <AlertTriangle className='h-5 w-5 shrink-0 text-[#ECA063]' />
+            <div className='flex-1'>
+              <p className='text-sm font-medium text-[#111827]'>대진 재생성</p>
+              <p className='mt-1 text-xs text-[#6B7280]'>
+                대진표를 다시 생성하면 기존의 모든 경기 결과가 초기화됩니다.
+              </p>
+              <Button
+                variant='outline'
+                size='sm'
+                className='mt-3 rounded-xl border-[#ECA063] bg-transparent text-[#ECA063] hover:bg-[#ECA063]/10'
+              >
+                <RefreshCw className='mr-2 h-4 w-4' />
+                대진 재생성
+              </Button>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
