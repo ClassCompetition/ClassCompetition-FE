@@ -35,8 +35,10 @@ export default [
       ...reactHooks.configs.recommended.rules, // React Hooks 추천 규칙 적용
       ...eslintConfigPrettier.rules,
       'react/jsx-no-target-blank': 'off', // target="_blank" 보안 경고 비활성화
+      'react/prop-types': 'off', // PropTypes 검증 비활성화 (shadcn/ui는 PropTypes를 사용하지 않음)
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       'prettier/prettier': 'error', // Prettier 규칙을 위반하면 ESLint에서 에러로 처리
+      'no-unused-vars': ['error', { varsIgnorePattern: '^React$' }], // React import는 무시
     },
   },
 ]
