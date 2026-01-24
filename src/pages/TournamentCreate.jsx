@@ -1,235 +1,311 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { CalendarIcon, ArrowLeft } from 'lucide-react'
 import { format } from 'date-fns'
 import { ko } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
+import { ArrowLeft, CalendarIcon, Gamepad2, Target, Trophy, Shuffle, PenTool } from 'lucide-react'
+
+const sportTypes = [
+  { id: 'lol', name: '리그 오브 레전드', icon: Gamepad2 },
+  { id: 'soccer', name: '축구', icon: Target },
+  { id: 'futsal', name: '풋살', icon: Target },
+  { id: 'basketball', name: '농구', icon: Trophy },
+]
+
+const formatTypes = [
+  {
+    id: 'tournament',
+    name: '토너먼트',
+    description: '단판 승부, 패자 탈락 방식',
+  },
+  {
+    id: 'league',
+    name: '리그',
+    description: '모든 팀이 서로 경기',
+  },
+]
+
+const teamCounts = [4, 8, 16]
+
+const bracketGenerationTypes = [
+  {
+    id: 'random',
+    name: '랜덤 배정',
+    description: '참가 팀을 무작위로 대진표에 배치합니다.',
+    icon: Shuffle,
+  },
+  {
+    id: 'manual',
+    name: '직접 작성',
+    description: '대회 관리자가 직접 대진표를 구성합니다.',
+    icon: PenTool,
+  },
+]
 
 export default function TournamentCreate() {
   const navigate = useNavigate()
-  const [formData, setFormData] = useState({
-    name: '',
-    sport: '',
-    format: '',
-    maxTeams: '',
-    startDate: undefined,
-    endDate: undefined,
-    description: '',
-  })
+  const [tournamentName, setTournamentName] = useState('')
+  const [selectedSport, setSelectedSport] = useState('')
+  const [selectedFormat, setSelectedFormat] = useState('')
+  const [teamCount, setTeamCount] = useState(null)
+  const [bracketGeneration, setBracketGeneration] = useState('')
+  const [startDate, setStartDate] = useState()
+  const [endDate, setEndDate] = useState()
+  const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    console.log('대회 생성:', formData)
-    // TODO: API 호출로 대회 생성
-    alert('대회가 생성되었습니다!')
+    setIsLoading(true)
+
+    console.log('Creating tournament:', {
+      tournamentName,
+      selectedSport,
+      selectedFormat,
+      teamCount,
+      bracketGeneration,
+      startDate,
+      endDate,
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 1000))
     navigate('/dashboard/tournaments')
   }
 
-  const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+  const isFormValid =
+    tournamentName &&
+    selectedSport &&
+    selectedFormat &&
+    teamCount &&
+    startDate &&
+    (selectedFormat === 'league' || bracketGeneration)
 
   return (
-    <div className='max-w-3xl'>
-      <div className='mb-6'>
-        <Button variant='ghost' size='sm' onClick={() => navigate('/dashboard/tournaments')}>
-          <ArrowLeft className='mr-2 h-4 w-4' />
-          돌아가기
-        </Button>
+    <div className='mx-auto max-w-2xl space-y-6'>
+      <Link
+        to='/dashboard/tournaments'
+        className='inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
+      >
+        <ArrowLeft className='h-4 w-4' />
+        대회 목록으로
+      </Link>
+
+      <div>
+        <h1 className='text-2xl font-bold text-foreground sm:text-3xl'>새 대회 개설</h1>
+        <p className='mt-1 text-muted-foreground'>새로운 대회를 만들고 참가 팀을 모집하세요.</p>
       </div>
 
-      <div className='mb-6'>
-        <h1 className='text-3xl font-bold text-foreground'>새 대회 개설</h1>
-        <p className='mt-2 text-muted-foreground'>
-          새로운 대회를 개설하고 팀들을 초대하세요.
-        </p>
-      </div>
-
-      <Card className='p-6'>
-        <form onSubmit={handleSubmit} className='space-y-6'>
-          {/* 대회 이름 */}
-          <div className='space-y-2'>
-            <Label htmlFor='name'>
-              대회 이름 <span className='text-destructive'>*</span>
-            </Label>
-            <Input
-              id='name'
-              placeholder='예: 2024 학급 축구 대회'
-              value={formData.name}
-              onChange={(e) => handleChange('name', e.target.value)}
-              required
-            />
-          </div>
-
-          {/* 종목 선택 */}
-          <div className='space-y-2'>
-            <Label htmlFor='sport'>
-              종목 <span className='text-destructive'>*</span>
-            </Label>
-            <Select value={formData.sport} onValueChange={(value) => handleChange('sport', value)}>
-              <SelectTrigger>
-                <SelectValue placeholder='종목을 선택하세요' />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='soccer'>축구</SelectItem>
-                <SelectItem value='basketball'>농구</SelectItem>
-                <SelectItem value='volleyball'>배구</SelectItem>
-                <SelectItem value='baseball'>야구</SelectItem>
-                <SelectItem value='badminton'>배드민턴</SelectItem>
-                <SelectItem value='esports'>E-스포츠</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* 대회 형식 */}
-          <div className='space-y-2'>
-            <Label htmlFor='format'>
-              대회 형식 <span className='text-destructive'>*</span>
-            </Label>
-            <Select
-              value={formData.format}
-              onValueChange={(value) => handleChange('format', value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder='대회 형식을 선택하세요' />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='single-elimination'>단일 토너먼트</SelectItem>
-                <SelectItem value='double-elimination'>더블 토너먼트</SelectItem>
-                <SelectItem value='round-robin'>리그전</SelectItem>
-                <SelectItem value='group-stage'>조별 예선 + 토너먼트</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* 최대 팀 수 */}
-          <div className='space-y-2'>
-            <Label htmlFor='maxTeams'>
-              최대 팀 수 <span className='text-destructive'>*</span>
-            </Label>
-            <Select
-              value={formData.maxTeams}
-              onValueChange={(value) => handleChange('maxTeams', value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder='최대 팀 수를 선택하세요' />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='4'>4팀</SelectItem>
-                <SelectItem value='8'>8팀</SelectItem>
-                <SelectItem value='16'>16팀</SelectItem>
-                <SelectItem value='32'>32팀</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* 날짜 선택 */}
-          <div className='grid gap-6 md:grid-cols-2'>
+      <form onSubmit={handleSubmit}>
+        <Card className='border-border bg-card'>
+          <CardHeader>
+            <CardTitle className='text-foreground'>대회 정보</CardTitle>
+            <CardDescription>대회의 기본 정보를 입력해주세요.</CardDescription>
+          </CardHeader>
+          <CardContent className='space-y-6'>
             <div className='space-y-2'>
-              <Label>
-                시작일 <span className='text-destructive'>*</span>
-              </Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant='outline'
-                    className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !formData.startDate && 'text-muted-foreground',
-                    )}
-                  >
-                    <CalendarIcon className='mr-2 h-4 w-4' />
-                    {formData.startDate ? (
-                      format(formData.startDate, 'PPP', { locale: ko })
-                    ) : (
-                      <span>날짜를 선택하세요</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className='w-auto p-0' align='start'>
-                  <Calendar
-                    mode='single'
-                    selected={formData.startDate}
-                    onSelect={(date) => handleChange('startDate', date)}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+              <Label htmlFor='tournamentName'>대회 이름</Label>
+              <Input
+                id='tournamentName'
+                placeholder='예: 2026 학과 대항전'
+                value={tournamentName}
+                onChange={(e) => setTournamentName(e.target.value)}
+                required
+              />
             </div>
 
-            <div className='space-y-2'>
-              <Label>
-                종료일 <span className='text-destructive'>*</span>
-              </Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant='outline'
+            <div className='space-y-3'>
+              <Label>종목</Label>
+              <RadioGroup
+                value={selectedSport}
+                onValueChange={setSelectedSport}
+                className='grid grid-cols-2 gap-3'
+              >
+                {sportTypes.map((sport) => (
+                  <Label
+                    key={sport.id}
+                    htmlFor={`sport-${sport.id}`}
                     className={cn(
-                      'w-full justify-start text-left font-normal',
-                      !formData.endDate && 'text-muted-foreground',
+                      'flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-all hover:border-primary/50',
+                      selectedSport === sport.id ? 'border-primary bg-primary/5' : 'border-border',
                     )}
                   >
-                    <CalendarIcon className='mr-2 h-4 w-4' />
-                    {formData.endDate ? (
-                      format(formData.endDate, 'PPP', { locale: ko })
-                    ) : (
-                      <span>날짜를 선택하세요</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className='w-auto p-0' align='start'>
-                  <Calendar
-                    mode='single'
-                    selected={formData.endDate}
-                    onSelect={(date) => handleChange('endDate', date)}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+                    <RadioGroupItem value={sport.id} id={`sport-${sport.id}`} />
+                    <sport.icon className='h-4 w-4 text-primary' />
+                    <span className='font-medium text-foreground'>{sport.name}</span>
+                  </Label>
+                ))}
+              </RadioGroup>
             </div>
-          </div>
 
-          {/* 설명 */}
-          <div className='space-y-2'>
-            <Label htmlFor='description'>대회 설명</Label>
-            <textarea
-              id='description'
-              className='flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
-              placeholder='대회에 대한 설명을 입력하세요...'
-              value={formData.description}
-              onChange={(e) => handleChange('description', e.target.value)}
-            />
-          </div>
+            <div className='space-y-3'>
+              <Label>대회 방식</Label>
+              <RadioGroup
+                value={selectedFormat}
+                onValueChange={setSelectedFormat}
+                className='grid gap-3 sm:grid-cols-2'
+              >
+                {formatTypes.map((formatType) => (
+                  <Label
+                    key={formatType.id}
+                    htmlFor={`format-${formatType.id}`}
+                    className={cn(
+                      'flex cursor-pointer flex-col gap-1 rounded-lg border p-4 transition-all hover:border-primary/50',
+                      selectedFormat === formatType.id
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border',
+                    )}
+                  >
+                    <div className='flex items-center gap-2'>
+                      <RadioGroupItem value={formatType.id} id={`format-${formatType.id}`} />
+                      <span className='font-medium text-foreground'>{formatType.name}</span>
+                    </div>
+                    <p className='pl-6 text-xs text-muted-foreground'>{formatType.description}</p>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </div>
 
-          {/* 버튼 */}
-          <div className='flex gap-3 pt-4'>
-            <Button type='submit' className='flex-1'>
-              대회 개설
-            </Button>
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => navigate('/dashboard/tournaments')}
-            >
-              취소
-            </Button>
-          </div>
-        </form>
-      </Card>
+            <div className='space-y-3'>
+              <Label>참가 팀 수</Label>
+              <div className='flex gap-3'>
+                {teamCounts.map((count) => (
+                  <Button
+                    key={count}
+                    type='button'
+                    variant={teamCount === count ? 'default' : 'outline'}
+                    className={cn(
+                      'flex-1',
+                      teamCount === count &&
+                        'bg-primary text-primary-foreground hover:bg-primary/90',
+                    )}
+                    onClick={() => setTeamCount(count)}
+                  >
+                    {count}팀
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {selectedFormat === 'tournament' && (
+              <div className='space-y-3'>
+                <Label>대진표 생성 방식</Label>
+                <RadioGroup
+                  value={bracketGeneration}
+                  onValueChange={setBracketGeneration}
+                  className='grid gap-3 sm:grid-cols-2'
+                >
+                  {bracketGenerationTypes.map((type) => (
+                    <Label
+                      key={type.id}
+                      htmlFor={`bracket-${type.id}`}
+                      className={cn(
+                        'flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-all hover:border-primary/50',
+                        bracketGeneration === type.id
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border',
+                      )}
+                    >
+                      <RadioGroupItem
+                        value={type.id}
+                        id={`bracket-${type.id}`}
+                        className='mt-0.5'
+                      />
+                      <div className='flex-1'>
+                        <div className='flex items-center gap-2'>
+                          <type.icon className='h-4 w-4 text-primary' />
+                          <span className='font-medium text-foreground'>{type.name}</span>
+                        </div>
+                        <p className='mt-1 text-xs text-muted-foreground'>{type.description}</p>
+                      </div>
+                    </Label>
+                  ))}
+                </RadioGroup>
+                {bracketGeneration === 'manual' && (
+                  <p className='text-xs text-muted-foreground rounded-lg bg-muted p-3'>
+                    대회 생성 후 참가 팀이 확정되면 대진표를 직접 구성할 수 있습니다.
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className='grid gap-4 sm:grid-cols-2'>
+              <div className='space-y-2'>
+                <Label>시작일</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant='outline'
+                      className={cn(
+                        'w-full justify-start text-left font-normal',
+                        !startDate && 'text-muted-foreground',
+                      )}
+                    >
+                      <CalendarIcon className='mr-2 h-4 w-4' />
+                      {startDate ? format(startDate, 'PPP', { locale: ko }) : '날짜 선택'}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className='w-auto p-0'>
+                    <Calendar
+                      mode='single'
+                      selected={startDate}
+                      onSelect={setStartDate}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className='space-y-2'>
+                <Label>종료일 (선택)</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant='outline'
+                      className={cn(
+                        'w-full justify-start text-left font-normal',
+                        !endDate && 'text-muted-foreground',
+                      )}
+                    >
+                      <CalendarIcon className='mr-2 h-4 w-4' />
+                      {endDate ? format(endDate, 'PPP', { locale: ko }) : '날짜 선택'}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className='w-auto p-0'>
+                    <Calendar
+                      mode='single'
+                      selected={endDate}
+                      onSelect={setEndDate}
+                      initialFocus
+                      disabled={(date) => (startDate ? date < startDate : false)}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+            </div>
+
+            <div className='flex gap-3 pt-4'>
+              <Link to='/dashboard/tournaments' className='flex-1'>
+                <Button type='button' variant='outline' className='w-full bg-transparent'>
+                  취소
+                </Button>
+              </Link>
+              <Button
+                type='submit'
+                className='flex-1 bg-primary text-primary-foreground hover:bg-primary/90'
+                disabled={!isFormValid || isLoading}
+              >
+                {isLoading ? '생성 중...' : '대회 개설'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </form>
     </div>
   )
 }
