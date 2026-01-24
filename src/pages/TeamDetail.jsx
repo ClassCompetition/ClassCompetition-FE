@@ -5,7 +5,7 @@ import { TeamStatsCards } from '@/components/team/TeamStatsCards'
 import { TeamMembersList } from '@/components/team/TeamMembersList'
 import { RecentMatchesList } from '@/components/team/RecentMatchesList'
 import { PendingRequestsList } from '@/components/team/PendingRequestsList'
-import { TacticalBoard } from '@/components/team/tactical-board/TacticalBoard'
+import { TacticalBoard } from '@/components/team/TacticalBoard'
 
 const currentUserId = '1'
 
