@@ -148,7 +148,7 @@ export default function Profile() {
               <Avatar className='h-24 w-24 border-4 border-primary/20'>
                 {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
                 <AvatarFallback className='bg-primary/10 text-2xl text-primary'>
-                  {user.name[0]}
+                  {user?.name?.[0] || 'U'}
                 </AvatarFallback>
               </Avatar>
               <input
@@ -228,7 +228,9 @@ export default function Profile() {
             <div className='flex items-center justify-between'>
               <div>
                 <p className='text-sm text-muted-foreground'>보유 포인트</p>
-                <p className='text-2xl font-bold text-primary'>{user.points.toLocaleString()} P</p>
+                <p className='text-2xl font-bold text-primary'>
+                  {(user.points || 0).toLocaleString()} P
+                </p>
               </div>
               <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
                 <Trophy className='h-5 w-5 text-primary' />
@@ -279,10 +281,16 @@ export default function Profile() {
 
       {/* Tabs */}
       <Tabs defaultValue='teams' className='space-y-6'>
-        <TabsList className='bg-muted'>
-          <TabsTrigger value='teams'>소속 팀</TabsTrigger>
-          <TabsTrigger value='history'>대회 기록</TabsTrigger>
-          <TabsTrigger value='predictions'>예측 기록</TabsTrigger>
+        <TabsList className='bg-muted my-2 gap-2 px-3 py-5 h-12'>
+          <TabsTrigger className='h-7' value='teams'>
+            소속 팀
+          </TabsTrigger>
+          <TabsTrigger className='h-7' value='history'>
+            대회 기록
+          </TabsTrigger>
+          <TabsTrigger className='h-7' value='predictions'>
+            예측 기록
+          </TabsTrigger>
         </TabsList>
 
         {/* Teams Tab */}

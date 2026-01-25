@@ -30,9 +30,17 @@ export function UserProvider({ children }) {
         }
       } else {
         // 기존 soccer, futsal, basketball을 general로 통합
-        if (!parsed.sportProfiles.general && (parsed.sportProfiles.soccer || parsed.sportProfiles.futsal || parsed.sportProfiles.basketball)) {
+        if (
+          !parsed.sportProfiles.general &&
+          (parsed.sportProfiles.soccer ||
+            parsed.sportProfiles.futsal ||
+            parsed.sportProfiles.basketball)
+        ) {
           // 먼저 입력된 것을 general로 사용
-          parsed.sportProfiles.general = parsed.sportProfiles.soccer || parsed.sportProfiles.futsal || parsed.sportProfiles.basketball
+          parsed.sportProfiles.general =
+            parsed.sportProfiles.soccer ||
+            parsed.sportProfiles.futsal ||
+            parsed.sportProfiles.basketball
           delete parsed.sportProfiles.soccer
           delete parsed.sportProfiles.futsal
           delete parsed.sportProfiles.basketball

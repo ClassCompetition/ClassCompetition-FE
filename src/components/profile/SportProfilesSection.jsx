@@ -1,10 +1,16 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+// import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Dialog,
   DialogContent,
@@ -20,7 +26,7 @@ import { fetchRiotProfile } from '@/services/riotApi'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 const sportTypes = [
-  { value: 'general', label: '일반 스포츠 (축구/풋살/농구)', icon: Target },
+  { value: 'general', label: '일반 스포츠', icon: Target },
   { value: 'lol', label: '리그 오브 레전드', icon: Gamepad2 },
 ]
 
@@ -112,16 +118,18 @@ export function SportProfilesSection() {
     setSearchNickname('')
   }
 
-  const getSportIcon = (sportValue) => {
-    const sport = sportTypes.find((s) => s.value === sportValue)
-    return sport ? sport.icon : Target
-  }
+  // const getSportIcon = (sportValue) => {
+  //   const sport = sportTypes.find((s) => s.value === sportValue)
+  //   return sport ? sport.icon : Target
+  // }
 
   return (
     <Card className='border-border bg-card'>
       <CardHeader>
         <CardTitle className='text-foreground'>스포츠 프로필</CardTitle>
-        <CardDescription>종목별 상세 정보를 관리하세요. 팀 참가 신청 시 기본값으로 사용됩니다.</CardDescription>
+        <CardDescription>
+          종목별 상세 정보를 관리하세요. 팀 참가 신청 시 기본값으로 사용됩니다.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className='grid gap-4 sm:grid-cols-2'>
@@ -146,7 +154,10 @@ export function SportProfilesSection() {
                     </p>
                   </div>
                 </div>
-                <Dialog open={isDialogOpen && selectedSport === sport.value} onOpenChange={setIsDialogOpen}>
+                <Dialog
+                  open={isDialogOpen && selectedSport === sport.value}
+                  onOpenChange={setIsDialogOpen}
+                >
                   <DialogTrigger asChild>
                     <Button
                       variant={hasProfile ? 'outline' : 'default'}
@@ -168,9 +179,12 @@ export function SportProfilesSection() {
                   </DialogTrigger>
                   <DialogContent className='max-h-[90vh] overflow-y-auto'>
                     <DialogHeader>
-                      <DialogTitle>{sport.label} 프로필 {hasProfile ? '수정' : '생성'}</DialogTitle>
+                      <DialogTitle>
+                        {sport.label} 프로필 {hasProfile ? '수정' : '생성'}
+                      </DialogTitle>
                       <DialogDescription>
-                        {sport.label} 종목의 상세 정보를 입력하세요. 이 정보는 팀 참가 신청 시 기본값으로 사용됩니다.
+                        {sport.label} 종목의 상세 정보를 입력하세요. 이 정보는 팀 참가 신청 시
+                        기본값으로 사용됩니다.
                       </DialogDescription>
                     </DialogHeader>
                     <div className='space-y-4 py-4'>
@@ -191,7 +205,11 @@ export function SportProfilesSection() {
                                 }}
                                 disabled={isLoadingRiot}
                               />
-                              <Button onClick={handleFetchRiotData} disabled={isLoadingRiot} type='button'>
+                              <Button
+                                onClick={handleFetchRiotData}
+                                disabled={isLoadingRiot}
+                                type='button'
+                              >
                                 {isLoadingRiot ? (
                                   <>
                                     <Loader2 className='mr-1 h-4 w-4 animate-spin' />
@@ -220,7 +238,9 @@ export function SportProfilesSection() {
                               id='lolNickname'
                               placeholder='게임 내 닉네임'
                               value={formData.lolNickname || ''}
-                              onChange={(e) => setFormData({ ...formData, lolNickname: e.target.value })}
+                              onChange={(e) =>
+                                setFormData({ ...formData, lolNickname: e.target.value })
+                              }
                               readOnly
                               className='bg-muted'
                             />
@@ -229,7 +249,9 @@ export function SportProfilesSection() {
                             <Label htmlFor='mainLane'>주 라인</Label>
                             <Select
                               value={formData.mainLane || ''}
-                              onValueChange={(value) => setFormData({ ...formData, mainLane: value })}
+                              onValueChange={(value) =>
+                                setFormData({ ...formData, mainLane: value })
+                              }
                             >
                               <SelectTrigger>
                                 <SelectValue placeholder='라인 선택' />
@@ -249,7 +271,9 @@ export function SportProfilesSection() {
                               id='mainChampions'
                               placeholder='예: 아리, 제드, 신드라, 오리아나, 르블랑'
                               value={formData.mainChampions || ''}
-                              onChange={(e) => setFormData({ ...formData, mainChampions: e.target.value })}
+                              onChange={(e) =>
+                                setFormData({ ...formData, mainChampions: e.target.value })
+                              }
                               readOnly
                               className='bg-muted'
                             />
@@ -275,7 +299,9 @@ export function SportProfilesSection() {
                                 type='number'
                                 placeholder='170'
                                 value={formData.height || ''}
-                                onChange={(e) => setFormData({ ...formData, height: e.target.value })}
+                                onChange={(e) =>
+                                  setFormData({ ...formData, height: e.target.value })
+                                }
                               />
                             </div>
                             <div className='space-y-2'>
@@ -285,7 +311,9 @@ export function SportProfilesSection() {
                                 type='number'
                                 placeholder='65'
                                 value={formData.weight || ''}
-                                onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                                onChange={(e) =>
+                                  setFormData({ ...formData, weight: e.target.value })
+                                }
                               />
                             </div>
                           </div>
@@ -293,7 +321,9 @@ export function SportProfilesSection() {
                             <Label htmlFor='mainHand'>주 손</Label>
                             <Select
                               value={formData.mainHand || ''}
-                              onValueChange={(value) => setFormData({ ...formData, mainHand: value })}
+                              onValueChange={(value) =>
+                                setFormData({ ...formData, mainHand: value })
+                              }
                             >
                               <SelectTrigger>
                                 <SelectValue placeholder='선택' />
@@ -309,7 +339,9 @@ export function SportProfilesSection() {
                             <Label htmlFor='mainFoot'>주 발</Label>
                             <Select
                               value={formData.mainFoot || ''}
-                              onValueChange={(value) => setFormData({ ...formData, mainFoot: value })}
+                              onValueChange={(value) =>
+                                setFormData({ ...formData, mainFoot: value })
+                              }
                             >
                               <SelectTrigger>
                                 <SelectValue placeholder='선택' />
@@ -327,7 +359,9 @@ export function SportProfilesSection() {
                               id='mainPosition'
                               placeholder='예: 축구 - 공격, 풋살 - 공격, 농구 - 포워드'
                               value={formData.mainPosition || ''}
-                              onChange={(e) => setFormData({ ...formData, mainPosition: e.target.value })}
+                              onChange={(e) =>
+                                setFormData({ ...formData, mainPosition: e.target.value })
+                              }
                             />
                             <p className='text-xs text-muted-foreground'>
                               종목과 포지션을 함께 입력해주세요 (예: 축구 - 공격)

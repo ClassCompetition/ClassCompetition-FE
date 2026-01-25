@@ -112,7 +112,9 @@ export default function DashboardLayout() {
           <div className='flex items-center gap-2'>
             <Avatar className='h-8 w-8'>
               {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
-              <AvatarFallback className='bg-primary/10 text-primary'>{user.name[0]}</AvatarFallback>
+              <AvatarFallback className='bg-primary/10 text-primary'>
+                {user.name ? user.name[0] : 'U'}
+              </AvatarFallback>
             </Avatar>
             <span className='hidden text-sm font-medium text-foreground sm:inline-block'>
               {user.name}
