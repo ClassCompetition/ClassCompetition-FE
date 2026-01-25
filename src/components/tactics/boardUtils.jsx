@@ -39,7 +39,7 @@ export const initialPositions = {
 // Board backgrounds
 export const boardBackgrounds = {
   lol: (
-    <div className='absolute inset-0 bg-gradient-to-br from-[#529DCB]/20 via-slate-200 to-[#D46934]/20'>
+    <div className='absolute inset-0 bg-linear-to-br from-[#529DCB]/20 via-slate-200 to-[#D46934]/20'>
       {/* Simplified Summoner's Rift representation */}
       <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
         {/* River */}
