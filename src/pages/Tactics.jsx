@@ -1,64 +1,40 @@
 import { useState } from 'react'
-import { TacticsHeader } from '@/components/tactics/TacticsHeader'
-import { TacticsControls } from '@/components/tactics/TacticsControls'
-import { TacticalBoardV0 } from '@/components/tactics/TacticalBoardV0'
-import { SavedFormations } from '@/components/tactics/SavedFormations'
-import { initialPositions } from '@/components/tactics/boardUtils'
+import { TacticsHub } from '@/components/tactics/TacticsHub'
+import { TacticsEditorContainer } from '@/components/tactics/TacticsEditorContainer'
 
 export default function Tactics() {
-  const [boardType, setBoardType] = useState('lol')
-  const [positions, setPositions] = useState(initialPositions.lol)
-  const [isPublic, setIsPublic] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-  const [draggingId, setDraggingId] = useState(null)
+  // view state: 'hub' | 'sandbox' | 'team'
+  const [view, setView] = useState('hub')
+  const [selectedTeam, setSelectedTeam] = useState(null)
 
-  // Change board type
-  const handleBoardTypeChange = (type) => {
-    setBoardType(type)
-    setPositions(initialPositions[type])
+  // 1. 연습장 모드
+  const handleGoToSandbox = () => {
+    setSelectedTeam(null)
+    setView('sandbox')
   }
 
-  // Reset positions
-  const handleReset = () => {
-    setPositions(initialPositions[boardType])
+  // 2. 팀 전술 편집 모드
+  const handleGoToTeam = (team) => {
+    setSelectedTeam(team)
+    setView('team')
   }
 
-  // Save positions
-  const handleSave = async () => {
-    setIsSaving(true)
-    console.log('[v0] Saving tactical positions:', positions)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setIsSaving(false)
+  // 3. 다시 허브(메인)
+  const handleBack = () => {
+    setView('hub')
+    setSelectedTeam(null)
   }
 
-  // Update position
-  const handlePositionChange = (id, x, y) => {
-    setPositions((prev) => prev.map((p) => (p.id === id ? { ...p, x, y } : p)))
+  // 화면 렌더링 분기
+  if (view === 'hub') {
+    return <TacticsHub onNavigateSandbox={handleGoToSandbox} onNavigateTeam={handleGoToTeam} />
   }
 
   return (
-    <div className='space-y-6'>
-      <TacticsHeader onReset={handleReset} onSave={handleSave} isSaving={isSaving} />
-
-      <div className='grid gap-6 lg:grid-cols-4'>
-        <TacticsControls
-          boardType={boardType}
-          onBoardTypeChange={handleBoardTypeChange}
-          isPublic={isPublic}
-          onPublicChange={setIsPublic}
-          positions={positions}
-        />
-
-        <TacticalBoardV0
-          boardType={boardType}
-          positions={positions}
-          onPositionChange={handlePositionChange}
-          draggingId={draggingId}
-          onDraggingChange={setDraggingId}
-        />
-      </div>
-
-      <SavedFormations />
-    </div>
+    <TacticsEditorContainer
+      mode={view} // 'sandbox' 또는 'team'
+      team={selectedTeam}
+      onBack={handleBack}
+    />
   )
 }
