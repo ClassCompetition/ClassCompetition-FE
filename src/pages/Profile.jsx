@@ -136,7 +136,7 @@ export default function Profile() {
         className='inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
       >
         <ArrowLeft className='h-4 w-4' />
-        대시보드로
+        대시보드
       </Link>
 
       {/* Profile Header */}

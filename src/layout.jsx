@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useState } from 'react'
-import { Trophy, Users, Target, LayoutDashboard, Menu, User, X } from 'lucide-react'
+import { Trophy, Users, Target, LayoutDashboard, Menu, User, X, ChevronLeft } from 'lucide-react'
 import { useUser } from '@/contexts/UserContext'
 
 const navigation = [
@@ -14,116 +14,159 @@ const navigation = [
   { name: '프로필', href: '/dashboard/profile', icon: User },
 ]
 
-function Sidebar({ className }) {
+export function Sidebar({ className, collapsed = false, onToggleCollapse }) {
   const location = useLocation()
   const pathname = location.pathname
 
   return (
-    <div className={cn('flex h-full flex-col', className)}>
-      <div className='flex h-16 items-center gap-2 border-b border-border px-4'>
-        <Link to='/dashboard' className='flex items-center gap-2'>
-          <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-primary'>
-            <Trophy className='h-5 w-5 text-primary-foreground' />
-          </div>
-          <span className='text-lg font-bold text-foreground'>MatchUp</span>
-        </Link>
+    <div
+      className={cn(
+        'flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 h-full',
+        collapsed ? 'w-[72px]' : 'w-64',
+        className,
+      )}
+    >
+      <div className='flex items-center justify-between p-5 h-12'>
+        {!collapsed && <div className='text-md font-semibold text-muted-foreground'>메뉴</div>}
+        {onToggleCollapse && (
+          <Button
+            variant='ghost'
+            size='icon'
+            onClick={onToggleCollapse}
+            className={cn('h-6 w-6 ml-auto', collapsed && 'mx-auto')}
+          >
+            <ChevronLeft
+              className={cn('w-4 h-4 transition-transform', collapsed && 'rotate-180')}
+            />
+          </Button>
+        )}
       </div>
 
-      <nav className='flex-1 space-y-1 p-4'>
+      <nav className='flex-1 space-y-1 px-3 py-4 -mt-2'>
         {navigation.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
+          const isActive =
+            item.href === '/dashboard'
+              ? pathname === '/dashboard'
+              : pathname === item.href || pathname.startsWith(item.href + '/')
+
           return (
             <Link
               key={item.name}
               to={item.href}
               className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 h-11 w-full',
                 isActive
-                  ? 'bg-primary/10 text-primary'
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground bg-primary text-white'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                collapsed ? 'justify-center px-0' : 'justify-start',
               )}
             >
-              <item.icon className='h-5 w-5' />
-              {item.name}
+              <item.icon className='h-5 w-5 shrink-0' />
+              {!collapsed && <span>{item.name}</span>}
             </Link>
           )
         })}
       </nav>
 
-      <div className='border-t border-border p-4'>
-        <div className='rounded-lg bg-muted/50 p-4'>
-          <p className='text-sm font-medium text-foreground'>보유 포인트</p>
-          <p className='mt-1 text-2xl font-bold text-primary'>1,500 P</p>
-          <p className='mt-1 text-xs text-muted-foreground'>승부 예측에 사용하세요</p>
-        </div>
+      <div className='p-4 border-t border-sidebar-border'>
+        {!collapsed ? (
+          <div className='rounded-lg bg-muted/50 p-3'>
+            <div className='text-xs font-medium mb-1 text-muted-foreground'>보유 포인트</div>
+            <div className='text-lg font-bold text-white'>1,500 P</div>
+          </div>
+        ) : (
+          <div className='flex justify-center items-center h-10'>
+            <span className='text-xs font-bold text-white'>P</span>
+          </div>
+        )}
       </div>
     </div>
   )
 }
 
+export function TopHeader({ onMobileMenuClick, user }) {
+  return (
+    <header className='fixed top-0 left-0 right-0 z-50 flex h-16 items-center border-b border-border bg-white px-4 sm:px-6'>
+      {/* 1. 모바일 메뉴 버튼 */}
+      <Button variant='ghost' size='icon' className='lg:hidden mr-2' onClick={onMobileMenuClick}>
+        <Menu className='h-5 w-5' />
+      </Button>
+
+      {/* 2. 로고 (헤더 좌측 고정) */}
+      <Link to='/dashboard' className='flex items-center gap-2'>
+        <div className='flex h-8 w-8 items-center justify-center rounded-lg text-white font-bold bg-primary'>
+          매
+        </div>
+        <span className='text-lg font-bold text-foreground'>매점빵</span>
+      </Link>
+
+      <div className='flex-1' />
+
+      {/* 3. 유저 정보 (헤더 우측) */}
+      <div className='flex items-center gap-3'>
+        <span className='hidden text-sm font-medium text-foreground sm:inline-block'>
+          {user?.name}
+        </span>
+        <Avatar className='h-9 w-9 border border-border cursor-pointer'>
+          {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+          <AvatarFallback className='text-xs text-white bg-primary'>
+            {user?.name?.[0] || 'U'}
+          </AvatarFallback>
+        </Avatar>
+      </div>
+    </header>
+  )
+}
+
 export default function DashboardLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const { user } = useUser()
 
   return (
-    <div className='flex min-h-screen bg-background'>
-      {/* Desktop Sidebar */}
-      <aside className='fixed inset-y-0 left-0 z-50 hidden w-64 border-r border-border bg-card lg:block'>
-        <Sidebar />
-      </aside>
+    <div className='min-h-screen bg-background'>
+      {/* 1. 최상단 고정 헤더 */}
+      <TopHeader onMobileMenuClick={() => setMobileMenuOpen(true)} user={user} />
 
-      {/* Mobile Sidebar */}
-      {mobileMenuOpen && (
-        <>
-          <div
-            className='fixed inset-0 z-40 bg-black/50 lg:hidden'
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className='fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-card lg:hidden'>
-            <div className='flex h-16 items-center justify-between px-4 border-b border-border'>
-              <span className='text-lg font-bold'>메뉴</span>
-              <Button variant='ghost' size='icon' onClick={() => setMobileMenuOpen(false)}>
-                <X className='h-5 w-5' />
-              </Button>
-            </div>
-            <Sidebar />
-          </aside>
-        </>
-      )}
+      {/* 2. 메인 레이아웃 컨테이너 */}
+      <div className='pt-16 pl-6 flex min-h-screen'>
+        {/* Desktop Sidebar */}
+        <aside
+          className={cn(
+            'fixed left-0 top-16 bottom-0 z-40 hidden border-r border-border bg-card transition-all duration-300 lg:block',
+            collapsed ? 'w-[72px]' : 'w-64',
+          )}
+        >
+          <Sidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed(!collapsed)} />
+        </aside>
 
-      {/* Main Content */}
-      <div className='flex flex-1 flex-col lg:pl-64'>
-        {/* Top Navigation */}
-        <header className='sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-border bg-background/80 px-4 backdrop-blur-xl sm:px-6'>
-          {/* Mobile Menu Button */}
-          <Button
-            variant='ghost'
-            size='icon'
-            className='lg:hidden'
-            onClick={() => setMobileMenuOpen(true)}
-          >
-            <Menu className='h-5 w-5' />
-            <span className='sr-only'>메뉴 열기</span>
-          </Button>
+        {/* Mobile Sidebar */}
+        {mobileMenuOpen && (
+          <>
+            <div
+              className='fixed inset-0 z-50 bg-black/50 lg:hidden'
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <aside className='fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-card lg:hidden'>
+              <div className='flex h-16 items-center justify-between px-4 border-b border-border'>
+                <span className='font-bold text-lg'>MatchUp</span>
+                <Button variant='ghost' size='icon' onClick={() => setMobileMenuOpen(false)}>
+                  <X className='h-5 w-5' />
+                </Button>
+              </div>
+              <Sidebar />
+            </aside>
+          </>
+        )}
 
-          <div className='flex-1' />
-
-          {/* User Info Display */}
-          <div className='flex items-center gap-2'>
-            <Avatar className='h-8 w-8'>
-              {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
-              <AvatarFallback className='bg-primary/10 text-primary'>
-                {user.name ? user.name[0] : 'U'}
-              </AvatarFallback>
-            </Avatar>
-            <span className='hidden text-sm font-medium text-foreground sm:inline-block'>
-              {user.name}
-            </span>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main className='flex-1 p-4 sm:p-6'>
+        {/* 3. Main Content Area */}
+        <main
+          className={cn(
+            'flex-1 p-6 transition-all duration-300',
+            // 사이드바 너비만큼 왼쪽 여백을 줌
+            collapsed ? 'lg:pl-[72px]' : 'lg:pl-64',
+          )}
+        >
           <Outlet />
         </main>
       </div>

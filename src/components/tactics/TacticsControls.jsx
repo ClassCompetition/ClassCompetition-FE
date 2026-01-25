@@ -1,10 +1,22 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Gamepad2, Target, Lock, Unlock, Users } from 'lucide-react'
 
-export function TacticsControls({ boardType, onBoardTypeChange, isPublic, onPublicChange, positions }) {
+export function TacticsControls({
+  boardType,
+  onBoardTypeChange,
+  isPublic,
+  onPublicChange,
+  positions,
+}) {
   return (
     <Card className='border-border bg-card lg:col-span-1'>
       <CardHeader>
@@ -82,7 +94,10 @@ export function TacticsControls({ boardType, onBoardTypeChange, isPublic, onPubl
           </Label>
           <div className='space-y-2'>
             {positions.map((player) => (
-              <div key={player.id} className='flex items-center gap-2 rounded-lg bg-muted/50 p-2 text-sm'>
+              <div
+                key={player.id}
+                className='flex items-center gap-2 rounded-lg bg-muted/50 p-2 text-sm'
+              >
                 <div className={`h-3 w-3 rounded-full ${player.color}`} />
                 <span className='font-medium text-foreground'>{player.name}</span>
                 <span className='text-muted-foreground'>- {player.role}</span>

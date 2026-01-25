@@ -2,7 +2,13 @@ import { useRef, useCallback } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { boardBackgrounds, boardTitles } from './boardUtils'
 
-export function TacticalBoardV0({ boardType, positions, onPositionChange, draggingId, onDraggingChange }) {
+export function TacticalBoardV0({
+  boardType,
+  positions,
+  onPositionChange,
+  draggingId,
+  onDraggingChange,
+}) {
   const boardRef = useRef(null)
 
   // Drag handlers
@@ -10,7 +16,7 @@ export function TacticalBoardV0({ boardType, positions, onPositionChange, draggi
     (id) => {
       onDraggingChange(id)
     },
-    [onDraggingChange]
+    [onDraggingChange],
   )
 
   const handleMouseMove = useCallback(
@@ -27,7 +33,7 @@ export function TacticalBoardV0({ boardType, positions, onPositionChange, draggi
 
       onPositionChange(draggingId, clampedX, clampedY)
     },
-    [draggingId, onPositionChange]
+    [draggingId, onPositionChange],
   )
 
   const handleMouseUp = useCallback(() => {
@@ -49,7 +55,7 @@ export function TacticalBoardV0({ boardType, positions, onPositionChange, draggi
 
       onPositionChange(draggingId, clampedX, clampedY)
     },
-    [draggingId, onPositionChange]
+    [draggingId, onPositionChange],
   )
 
   return (
@@ -93,8 +99,9 @@ export function TacticalBoardV0({ boardType, positions, onPositionChange, draggi
         {/* Instructions */}
         <div className='mt-4 rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground'>
           <p>
-            <strong className='text-foreground'>사용법:</strong> 선수 아이콘을 드래그하여 원하는 위치로 이동하세요. 모바일에서는
-            터치하여 드래그할 수 있습니다. 변경 사항은 저장 버튼을 눌러야 반영됩니다.
+            <strong className='text-foreground'>사용법:</strong> 선수 아이콘을 드래그하여 원하는
+            위치로 이동하세요. 모바일에서는 터치하여 드래그할 수 있습니다. 변경 사항은 저장 버튼을
+            눌러야 반영됩니다.
           </p>
         </div>
       </CardContent>

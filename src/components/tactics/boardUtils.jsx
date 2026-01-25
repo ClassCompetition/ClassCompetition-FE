@@ -47,9 +47,19 @@ export const boardBackgrounds = {
         {/* Mid lane */}
         <path d='M15 85 L85 15' stroke='rgba(156, 163, 175, 0.2)' strokeWidth='3' fill='none' />
         {/* Top lane */}
-        <path d='M10 85 L10 10 L85 10' stroke='rgba(156, 163, 175, 0.2)' strokeWidth='3' fill='none' />
+        <path
+          d='M10 85 L10 10 L85 10'
+          stroke='rgba(156, 163, 175, 0.2)'
+          strokeWidth='3'
+          fill='none'
+        />
         {/* Bot lane */}
-        <path d='M15 90 L90 90 L90 15' stroke='rgba(156, 163, 175, 0.2)' strokeWidth='3' fill='none' />
+        <path
+          d='M15 90 L90 90 L90 15'
+          stroke='rgba(156, 163, 175, 0.2)'
+          strokeWidth='3'
+          fill='none'
+        />
         {/* Blue base */}
         <circle cx='8' cy='92' r='6' fill='rgba(59, 130, 246, 0.3)' />
         {/* Red base */}
@@ -61,17 +71,62 @@ export const boardBackgrounds = {
     <div className='absolute inset-0 bg-[#71BF50]/40'>
       <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
         {/* Field outline */}
-        <rect x='2' y='2' width='96' height='96' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <rect
+          x='2'
+          y='2'
+          width='96'
+          height='96'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
         {/* Center line */}
         <line x1='2' y1='50' x2='98' y2='50' stroke='white' strokeWidth='0.5' opacity='0.5' />
         {/* Center circle */}
         <circle cx='50' cy='50' r='12' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
         {/* Penalty areas */}
-        <rect x='25' y='2' width='50' height='18' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
-        <rect x='25' y='80' width='50' height='18' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <rect
+          x='25'
+          y='2'
+          width='50'
+          height='18'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
+        <rect
+          x='25'
+          y='80'
+          width='50'
+          height='18'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
         {/* Goal areas */}
-        <rect x='35' y='2' width='30' height='8' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
-        <rect x='35' y='90' width='30' height='8' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <rect
+          x='35'
+          y='2'
+          width='30'
+          height='8'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
+        <rect
+          x='35'
+          y='90'
+          width='30'
+          height='8'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
       </svg>
     </div>
   ),
@@ -79,14 +134,35 @@ export const boardBackgrounds = {
     <div className='absolute inset-0 bg-[#ECA063]/30'>
       <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
         {/* Court outline */}
-        <rect x='5' y='5' width='90' height='90' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <rect
+          x='5'
+          y='5'
+          width='90'
+          height='90'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
         {/* Center line */}
         <line x1='5' y1='50' x2='95' y2='50' stroke='white' strokeWidth='0.5' opacity='0.5' />
         {/* Center circle */}
         <circle cx='50' cy='50' r='10' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
         {/* Penalty areas */}
-        <path d='M30 5 L30 20 Q50 25 70 20 L70 5' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
-        <path d='M30 95 L30 80 Q50 75 70 80 L70 95' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <path
+          d='M30 5 L30 20 Q50 25 70 20 L70 5'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
+        <path
+          d='M30 95 L30 80 Q50 75 70 80 L70 95'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
       </svg>
     </div>
   ),
@@ -94,17 +170,56 @@ export const boardBackgrounds = {
     <div className='absolute inset-0 bg-[#D46934]/25'>
       <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
         {/* Court outline */}
-        <rect x='5' y='5' width='90' height='90' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <rect
+          x='5'
+          y='5'
+          width='90'
+          height='90'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
         {/* Center line */}
         <line x1='5' y1='50' x2='95' y2='50' stroke='white' strokeWidth='0.5' opacity='0.5' />
         {/* Center circle */}
         <circle cx='50' cy='50' r='10' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
         {/* Three-point lines */}
-        <path d='M20 5 L20 25 Q50 45 80 25 L80 5' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
-        <path d='M20 95 L20 75 Q50 55 80 75 L80 95' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <path
+          d='M20 5 L20 25 Q50 45 80 25 L80 5'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
+        <path
+          d='M20 95 L20 75 Q50 55 80 75 L80 95'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
         {/* Key areas */}
-        <rect x='35' y='5' width='30' height='20' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
-        <rect x='35' y='75' width='30' height='20' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
+        <rect
+          x='35'
+          y='5'
+          width='30'
+          height='20'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
+        <rect
+          x='35'
+          y='75'
+          width='30'
+          height='20'
+          fill='none'
+          stroke='white'
+          strokeWidth='0.5'
+          opacity='0.5'
+        />
         {/* Baskets */}
         <circle cx='50' cy='8' r='2' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
         <circle cx='50' cy='92' r='2' fill='none' stroke='white' strokeWidth='0.5' opacity='0.5' />
