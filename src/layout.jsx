@@ -68,15 +68,17 @@ export function Sidebar({ className, collapsed = false, onToggleCollapse }) {
         })}
       </nav>
 
-      <div className='p-4 border-t border-sidebar-border'>
+      <div className='p-4 pb-20 lg:pb-5 border-t border-sidebar-border mt-auto shrink-0'>
         {!collapsed ? (
           <div className='rounded-lg bg-muted/50 p-3'>
-            <div className='text-xs font-medium mb-1 text-muted-foreground'>보유 포인트</div>
-            <div className='text-lg font-bold text-white'>1,500 P</div>
+            <div className='text-xs font-medium mb-1 text-muted-foreground whitespace-nowrap'>
+              보유 포인트
+            </div>
+            <div className='text-lg font-bold text-primary'>1,500 P</div>
           </div>
         ) : (
           <div className='flex justify-center items-center h-10'>
-            <span className='text-xs font-bold text-white'>P</span>
+            <span className='text-xs font-bold text-primary'>P</span>
           </div>
         )}
       </div>
@@ -163,7 +165,7 @@ export default function DashboardLayout() {
         <main
           className={cn(
             'flex-1 p-6 transition-all duration-300',
-            // 사이드바 너비만큼 왼쪽 여백을 줌
+            // 사이드바 너비만큼 왼쪽 여백
             collapsed ? 'lg:pl-[72px]' : 'lg:pl-64',
           )}
         >
