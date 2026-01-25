@@ -1,39 +1,230 @@
 // Initial positions for different sports
 export const initialPositions = {
   lol: [
-    { id: '1', name: 'Top', role: 'Top', x: 15, y: 15, color: 'bg-[#529DCB]' },
-    { id: '2', name: 'Jg', role: 'Jungle', x: 35, y: 40, color: 'bg-[#71BF50]' },
-    { id: '3', name: 'Mid', role: 'Mid', x: 50, y: 50, color: 'bg-[#ECA063]' },
-    { id: '4', name: 'ADC', role: 'ADC', x: 85, y: 80, color: 'bg-[#D46934]' },
-    { id: '5', name: 'Sup', role: 'Support', x: 80, y: 85, color: 'bg-[#F3CC4F]' },
+    { id: '1', name: '', role: 'TOP', x: 15, y: 15, color: 'bg-[#529DCB]' }, // Top -> TOP
+    { id: '2', name: '', role: 'JGL', x: 35, y: 40, color: 'bg-[#71BF50]' }, // Jungle -> JGL
+    { id: '3', name: '', role: 'MID', x: 50, y: 50, color: 'bg-[#ECA063]' }, // Mid -> MID
+    { id: '4', name: '', role: 'ADC', x: 85, y: 80, color: 'bg-[#D46934]' },
+    { id: '5', name: '', role: 'SUP', x: 80, y: 85, color: 'bg-[#F3CC4F]' }, // Support -> SUP
   ],
   soccer: [
-    { id: '1', name: 'GK', role: 'Goalkeeper', x: 50, y: 90, color: 'bg-[#F3CC4F]' },
-    { id: '2', name: 'LB', role: 'Left Back', x: 15, y: 75, color: 'bg-[#529DCB]' },
-    { id: '3', name: 'CB1', role: 'Center Back', x: 35, y: 80, color: 'bg-[#529DCB]' },
-    { id: '4', name: 'CB2', role: 'Center Back', x: 65, y: 80, color: 'bg-[#529DCB]' },
-    { id: '5', name: 'RB', role: 'Right Back', x: 85, y: 75, color: 'bg-[#529DCB]' },
-    { id: '6', name: 'CM1', role: 'Central Mid', x: 30, y: 55, color: 'bg-[#71BF50]' },
-    { id: '7', name: 'CM2', role: 'Central Mid', x: 50, y: 50, color: 'bg-[#71BF50]' },
-    { id: '8', name: 'CM3', role: 'Central Mid', x: 70, y: 55, color: 'bg-[#71BF50]' },
-    { id: '9', name: 'LW', role: 'Left Wing', x: 20, y: 25, color: 'bg-[#D46934]' },
-    { id: '10', name: 'ST', role: 'Striker', x: 50, y: 20, color: 'bg-[#D46934]' },
-    { id: '11', name: 'RW', role: 'Right Wing', x: 80, y: 25, color: 'bg-[#D46934]' },
+    { id: '1', name: '', role: 'GK', x: 50, y: 90, color: 'bg-[#F3CC4F]' }, // Goalkeeper -> GK
+    { id: '2', name: '', role: 'LB', x: 15, y: 75, color: 'bg-[#529DCB]' }, // Left Back -> LB
+    { id: '3', name: '', role: 'CB', x: 35, y: 80, color: 'bg-[#529DCB]' }, // Center Back -> CB
+    { id: '4', name: '', role: 'CB', x: 65, y: 80, color: 'bg-[#529DCB]' },
+    { id: '5', name: '', role: 'RB', x: 85, y: 75, color: 'bg-[#529DCB]' }, // Right Back -> RB
+    { id: '6', name: '', role: 'CMF', x: 30, y: 55, color: 'bg-[#71BF50]' }, // Central Mid -> CMF
+    { id: '7', name: '', role: 'CMF', x: 50, y: 50, color: 'bg-[#71BF50]' },
+    { id: '8', name: '', role: 'CMF', x: 70, y: 55, color: 'bg-[#71BF50]' },
+    { id: '9', name: '', role: 'LW', x: 20, y: 25, color: 'bg-[#D46934]' }, // Left Wing -> LW
+    { id: '10', name: '', role: 'ST', x: 50, y: 20, color: 'bg-[#D46934]' }, // Striker -> ST
+    { id: '11', name: '', role: 'RW', x: 80, y: 25, color: 'bg-[#D46934]' }, // Right Wing -> RW
   ],
   futsal: [
-    { id: '1', name: 'GK', role: 'Goalkeeper', x: 50, y: 90, color: 'bg-[#F3CC4F]' },
-    { id: '2', name: 'Fixo', role: 'Defender', x: 50, y: 70, color: 'bg-[#529DCB]' },
-    { id: '3', name: 'Ala L', role: 'Left Wing', x: 20, y: 50, color: 'bg-[#71BF50]' },
-    { id: '4', name: 'Ala R', role: 'Right Wing', x: 80, y: 50, color: 'bg-[#71BF50]' },
-    { id: '5', name: 'Pivo', role: 'Pivot', x: 50, y: 25, color: 'bg-[#D46934]' },
+    { id: '1', name: '', role: 'GK', x: 50, y: 90, color: 'bg-[#F3CC4F]' },
+    { id: '2', name: '', role: 'Fixo', x: 50, y: 70, color: 'bg-[#529DCB]' },
+    { id: '3', name: '', role: 'Ala', x: 20, y: 50, color: 'bg-[#71BF50]' }, // Ala L -> Ala
+    { id: '4', name: '', role: 'Ala', x: 80, y: 50, color: 'bg-[#71BF50]' }, // Ala R -> Ala
+    { id: '5', name: '', role: 'Pivo', x: 50, y: 25, color: 'bg-[#D46934]' },
   ],
   basketball: [
-    { id: '1', name: 'PG', role: 'Point Guard', x: 50, y: 75, color: 'bg-[#529DCB]' },
-    { id: '2', name: 'SG', role: 'Shooting Guard', x: 80, y: 60, color: 'bg-[#71BF50]' },
-    { id: '3', name: 'SF', role: 'Small Forward', x: 20, y: 60, color: 'bg-[#71BF50]' },
-    { id: '4', name: 'PF', role: 'Power Forward', x: 30, y: 35, color: 'bg-[#ECA063]' },
-    { id: '5', name: 'C', role: 'Center', x: 70, y: 35, color: 'bg-[#D46934]' },
+    { id: '1', name: '', role: 'PG', x: 50, y: 75, color: 'bg-[#529DCB]' }, // Point Guard -> PG
+    { id: '2', name: '', role: 'SG', x: 80, y: 60, color: 'bg-[#71BF50]' }, // Shooting Guard -> SG
+    { id: '3', name: '', role: 'SF', x: 20, y: 60, color: 'bg-[#71BF50]' }, // Small Forward -> SF
+    { id: '4', name: '', role: 'PF', x: 30, y: 35, color: 'bg-[#ECA063]' }, // Power Forward -> PF
+    { id: '5', name: '', role: 'C', x: 70, y: 35, color: 'bg-[#D46934]' }, // Center -> C
   ],
+}
+
+// 역할(Role)에 맞는 Tailwind 색상 클래스를 반환하는 함수
+export const getColorByRole = (role) => {
+  switch (role) {
+    // 1. 공격수 (Red/Orange)
+    case 'FW':
+    case 'LW':
+    case 'RW':
+    case 'ST':
+    case 'CF':
+    case 'Pivo':
+    case 'Ala':
+      return 'bg-[#D46934]'
+
+    // 2. 미드필더 (Green)
+    case 'MF':
+    case 'CM':
+    case 'CM1':
+    case 'CM2':
+    case 'CM3':
+    case 'LMF':
+    case 'RMF':
+    case 'CMF':
+    case 'AMF':
+    case 'DMF':
+    case 'Ala L':
+    case 'Ala R':
+      return 'bg-[#71BF50]'
+
+    // 3. 수비수 (Blue)
+    case 'DF':
+    case 'CB':
+    case 'CB1':
+    case 'CB2':
+    case 'LB':
+    case 'RB':
+    case 'LWB':
+    case 'RWB':
+    case 'Fixo':
+      return 'bg-[#529DCB]'
+
+    // 4. 골키퍼 (Yellow)
+    case 'GK':
+      return 'bg-[#F3CC4F]'
+
+    // --- [LoL, 농구 등은 기존 유지] ---
+    case 'TOP':
+      return 'bg-[#529DCB]'
+    case 'JGL':
+      return 'bg-[#71BF50]'
+    case 'MID':
+      return 'bg-[#ECA063]'
+    case 'ADC':
+      return 'bg-[#D46934]'
+    case 'SUP':
+      return 'bg-[#F3CC4F]'
+
+    case 'PG':
+      return 'bg-[#529DCB]'
+    case 'SG':
+    case 'SF':
+      return 'bg-[#71BF50]'
+    case 'PF':
+      return 'bg-[#ECA063]'
+    case 'C':
+      return 'bg-[#D46934]'
+
+    default:
+      return 'bg-gray-500'
+  }
+}
+
+// 좌표에 따른 역할 계산 로직
+export const getRoleFromCoords = (x, y, boardType) => {
+  // ----------------------------------------------------
+  // [축구 (Soccer)] - 상세 포지션 로직 적용
+  // ----------------------------------------------------
+  if (boardType === 'soccer') {
+    // 1. 골키퍼 구역 (가장 하단)
+    if (y > 90) return 'GK'
+
+    // 2. 수비 라인 (Y: 72 ~ 90)
+    if (y > 72) {
+      if (x < 30) return 'LB'
+      if (x > 70) return 'RB'
+      return 'CB'
+    }
+
+    // 3. 수비형 미드필더 (Y: 58 ~ 72) - 수비 바로 앞
+    if (y > 58) {
+      return 'DMF' // 위치상 중앙/측면 구분 없이 보통 DMF로 통칭
+    }
+
+    // 4. 중앙 미드필더 구역 (Y: 42 ~ 58) - 센터 서클 부근
+    if (y > 42) {
+      if (x < 30) return 'LMF' // 왼쪽 미드필더
+      if (x > 70) return 'RMF' // 오른쪽 미드필더
+      return 'CMF' // 중앙 미드필더
+    }
+
+    // 5. 공격형 미드필더 구역 (Y: 28 ~ 42) - 공격수 바로 뒤
+    if (y > 28) {
+      return 'AMF'
+    }
+
+    // 6. 공격수 라인 (Y: 0 ~ 28) - 최전방
+    if (x < 30) return 'LW'
+    if (x > 70) return 'RW'
+    return 'ST'
+  }
+
+  // [풋살 (Futsal)]
+  if (boardType === 'futsal') {
+    if (y > 85) return 'GK'
+    if (y > 65) return 'Fixo'
+    if (y > 35) {
+      if (x < 50) return 'Ala L'
+      else return 'Ala R'
+    }
+    return 'Pivo'
+  }
+
+  // [농구 (Basketball)]
+  if (boardType === 'basketball') {
+    if (y > 65) return 'PG'
+    if (y < 40 && x > 30 && x < 70) return 'C'
+    if (y < 50) return 'PF'
+    return 'SG' // 나머지는 SG/SF 통칭
+  }
+
+  // [LoL]
+  if (boardType === 'lol') {
+    if (x < 40 && y < 40) return 'TOP'
+    if (x > 60 && y > 60) {
+      if (x > 80 && y > 80) return 'SUP'
+      return 'ADC'
+    }
+    if (x > 35 && x < 65 && y > 35 && y < 65) return 'MID'
+    return 'JGL'
+  }
+
+  return 'Unknown'
+}
+
+/**
+ * 선수 위치(x, y)를 기반으로 포메이션 문자열(예: "4-3-3")을 계산
+ */
+export const calculateFormation = (positions, boardType) => {
+  // 1. 계산 불필요 조건 (LoL, 데이터 없음 등)
+  if (boardType === 'lol' || !positions || positions.length === 0) return null
+
+  // 2. 필드 플레이어만 필터링 (GK 제외)
+  const outfieldPlayers = positions.filter((p) => {
+    if (boardType === 'basketball') return true
+    return p.role !== 'GK'
+  })
+
+  if (outfieldPlayers.length === 0) return ''
+
+  // 3. Y축 기준 정렬 (숫자가 큰 하단(수비) -> 상단(공격) 순서)
+  // 화면 좌표계: Y=100(바닥), Y=0(꼭대기)
+  const sorted = [...outfieldPlayers].sort((a, b) => b.y - a.y)
+
+  // 4. 라인 그룹핑 로직
+  const lines = []
+  let currentLineCount = 1
+  let anchorY = sorted[0].y
+
+  // [수정됨] Y축 차이 허용 범위 (12 -> 8)
+  // 값이 작을수록 조금만 위아래로 떨어져도 다른 줄로 인식합니다.
+  // 8% 정도면 "4-4-2"의 일자 배치도 허용하면서, "4-1-2-3"의 단차도 구별합니다.
+  const THRESHOLD = 8
+
+  for (let i = 1; i < sorted.length; i++) {
+    const diff = Math.abs(sorted[i].y - anchorY)
+
+    if (diff < THRESHOLD) {
+      // 차이가 작으면 같은 줄에 있는 것으로 간주
+      currentLineCount++
+    } else {
+      // 차이가 크면 줄 바꿈
+      lines.push(currentLineCount)
+      currentLineCount = 1 // 카운트 초기화
+      anchorY = sorted[i].y // 새로운 기준점 설정
+    }
+  }
+  // 마지막 라인 추가
+  lines.push(currentLineCount)
+
+  return lines.join('-')
 }
 
 // Board backgrounds

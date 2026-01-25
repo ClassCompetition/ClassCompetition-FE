@@ -1,14 +1,20 @@
+import { toPng } from 'html-to-image'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Save, RotateCcw } from 'lucide-react'
-import { TacticalBoardV0 } from '@/components/tactics/TacticalBoardV0'
+import { ArrowLeft, Save, RotateCcw, Camera } from 'lucide-react'
+import { TacticalBoard } from '@/components/tactics/TacticalBoard'
 import { TacticsControls } from '@/components/tactics/TacticsControls'
 import { initialPositions } from '@/components/tactics/boardUtils'
+import { getColorByRole, getRoleFromCoords } from '@/components/tactics/boardUtils'
 
-export function TacticsEditorContainer({ mode, team, onBack }) {
-  const [boardType, setBoardType] = useState(team?.sport || 'soccer')
+export function TacticsEditorContainer({ mode, team, initialData, isReadOnly, onBack }) {
+  const [boardType, setBoardType] = useState(
+    initialData?.type && ['soccer', 'futsal', 'basketball', 'lol'].includes(initialData.type)
+      ? initialData.type
+      : team?.sport || 'soccer',
+  )
   const [positions, setPositions] = useState(initialPositions[boardType] || [])
-  const [isPublic, setIsPublic] = useState(false)
+  const [isPublic, setIsPublic] = useState(initialData?.isPublic ?? false) // 초기값 설정
   const [draggingId, setDraggingId] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -30,16 +36,67 @@ export function TacticsEditorContainer({ mode, team, onBack }) {
     setPositions((prev) => prev.map((p) => (p.id === id ? { ...p, name: newName } : p)))
   }
 
+  const getDescription = () => {
+    if (mode === 'sandbox') return '자유 연습 모드입니다.'
+    if (isReadOnly) return '팀원의 전술은 조회만 가능합니다.'
+    return '전술을 수정하고 저장할 수 있습니다.'
+  }
+
   // (실제 개발 시에는 team.members가 있다면 그걸 사용)
   const currentTeamMembers = team?.membersList || MOCK_TEAM_MEMBERS
 
   // 위치 변경 (TacticalBoardV0로 전달)
   const handlePositionChange = (id, x, y) => {
-    setPositions((prev) => prev.map((p) => (p.id === id ? { ...p, x, y } : p)))
+    setPositions((prev) =>
+      prev.map((p) => {
+        if (p.id === id) {
+          // 1. 새로운 좌표에 맞는 역할(Role) 계산
+          const newRole = getRoleFromCoords(x, y, boardType)
+
+          // 2. 역할에 따라 색상도 변경
+          const newColor = getColorByRole(newRole)
+
+          return {
+            ...p,
+            x,
+            y,
+            role: newRole,
+            color: newColor,
+            name: p.name, // 이름 유지
+          }
+        }
+        return p
+      }),
+    )
+  }
+
+  // [이미지 다운로드] - html-to-image 사용
+  const handleDownloadImage = async () => {
+    // 1. TacticalBoard 내부의 컨테이너를 타겟팅
+    const element = document.getElementById('tactical-board-inner')
+    if (!element) return
+
+    try {
+      // 2. toPng로 변환
+      const dataUrl = await toPng(element, {
+        cacheBust: true,
+        pixelRatio: 2, // 고해상도
+        backgroundColor: '#ffffff', // 투명도 문제 해결을 위해 흰색 배경 지정
+      })
+
+      const link = document.createElement('a')
+      link.download = `tactics-bg-${team?.name || 'sandbox'}-${Date.now()}.png`
+      link.href = dataUrl
+      link.click()
+    } catch (err) {
+      console.error('Image capture failed:', err)
+      alert('이미지 저장에 실패했습니다.')
+    }
   }
 
   // 저장 (팀 모드일 때만 작동)
   const handleSave = async () => {
+    if (isReadOnly) return
     if (mode === 'sandbox') return
     setIsSaving(true)
     console.log(`Saving tactic for team ${team.name}...`, positions)
@@ -48,6 +105,9 @@ export function TacticsEditorContainer({ mode, team, onBack }) {
     setIsSaving(false)
     alert('저장되었습니다!')
   }
+
+  // DB 저장이 가능한 조건: 'team' 모드이고, 읽기 전용이 아닐 때
+  const canSaveToDb = mode === 'team' && !isReadOnly
 
   return (
     <div className='w-full max-w-[1600px] mr-auto space-y-4 animate-in slide-in-from-right-4 duration-300'>
@@ -58,14 +118,22 @@ export function TacticsEditorContainer({ mode, team, onBack }) {
             <ArrowLeft className='w-5 h-5' />
           </Button>
           <div>
-            <h1 className='text-2xl font-bold flex items-center gap-2'>
-              {mode === 'sandbox' ? '⚡ Practice Mode' : `🛡️ ${team.name} Tactics`}
-            </h1>
-            <p className='text-muted-foreground text-sm'>
-              {mode === 'sandbox'
-                ? '자유 연습 모드입니다.'
-                : '팀 전술을 수정하고 저장할 수 있습니다.'}
-            </p>
+            <div className='flex items-center gap-4'>
+              <h1 className='text-2xl font-bold flex items-center gap-2'>
+                {mode === 'sandbox' ? '⚡ Practice Mode' : `🛡️ Tactic`}
+              </h1>
+              <div>
+                <h1 className='text-2xl font-bold flex items-center gap-2'>
+                  {/* 읽기 전용일 때 뱃지 표시 */}
+                  {isReadOnly && (
+                    <span className='bg-gray-200 text-gray-600 text-xs px-2 py-1 rounded'>
+                      View Only
+                    </span>
+                  )}
+                </h1>
+              </div>
+            </div>
+            <p className='text-muted-foreground text-sm'>{getDescription()}</p>
           </div>
         </div>
 
@@ -74,14 +142,24 @@ export function TacticsEditorContainer({ mode, team, onBack }) {
             <RotateCcw className='w-4 h-4 mr-2' />
             초기화
           </Button>
-          <Button
-            onClick={handleSave}
-            disabled={isSaving}
-            style={{ backgroundColor: '#529DCB', color: 'white' }}
-          >
-            <Save className='w-4 h-4 mr-2' />
-            {isSaving ? '저장 중...' : '저장하기'}
+
+          {/* 이미지 저장 버튼 (항상 노출) */}
+          <Button variant='outline' onClick={handleDownloadImage}>
+            <Camera className='w-4 h-4 mr-2' />
+            이미지 저장
           </Button>
+
+          {/* DB 저장 버튼 (조건부 노출) */}
+          {canSaveToDb && (
+            <Button
+              onClick={handleSave}
+              disabled={isSaving}
+              style={{ backgroundColor: '#529DCB', color: 'white' }}
+            >
+              <Save className='w-4 h-4 mr-2' />
+              {isSaving ? '저장 중...' : '저장하기'}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -96,15 +174,20 @@ export function TacticsEditorContainer({ mode, team, onBack }) {
           isPublic={isPublic}
           onPublicChange={setIsPublic}
           positions={positions}
+          isReadOnly={isReadOnly}
         />
 
-        <TacticalBoardV0
-          boardType={boardType}
-          positions={positions}
-          onPositionChange={handlePositionChange}
-          draggingId={draggingId}
-          onDraggingChange={setDraggingId}
-        />
+        {/* 캡처 대상 영역 (ID 부여) */}
+        <div id='tactics-board-capture' className='contents lg:col-span-3'>
+          <TacticalBoard
+            boardType={boardType}
+            positions={positions}
+            onPositionChange={handlePositionChange}
+            draggingId={draggingId}
+            onDraggingChange={setDraggingId}
+            isReadOnly={isReadOnly}
+          />
+        </div>
       </div>
     </div>
   )

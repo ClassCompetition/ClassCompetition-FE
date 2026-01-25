@@ -1,8 +1,7 @@
-import { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useMemo, useState } from 'react'
+import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -12,117 +11,79 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Gamepad2, Target, Lock, Unlock, Users, Pencil, Check, X } from 'lucide-react'
-
-// --- 개별 선수 ---
-function PlayerRow({ player, mode, teamMembers, onUpdate }) {
-  const [isEditing, setIsEditing] = useState(false)
-  const [tempName, setTempName] = useState(player.name)
-
-  const handleSave = () => {
-    onUpdate(player.id, tempName)
-    setIsEditing(false)
-  }
-
-  const handleCancel = () => {
-    setTempName(player.name)
-    setIsEditing(false)
-  }
-
-  return (
-    <div className='flex items-center justify-between rounded-lg bg-muted/50 p-2 text-sm'>
-      {/* 1. 읽기 모드 */}
-      {!isEditing ? (
-        <>
-          <div className='flex items-center gap-2'>
-            <div className={`h-3 w-3 rounded-full ${player.color}`} />
-            <div>
-              <span className='font-medium text-foreground mr-1'>{player.name}</span>
-              <span className='text-xs text-muted-foreground'>({player.role})</span>
-            </div>
-          </div>
-          <Button
-            variant='ghost'
-            size='icon'
-            className='h-6 w-6 text-muted-foreground hover:text-foreground'
-            onClick={() => setIsEditing(true)}
-          >
-            <Pencil className='h-3 w-3' />
-          </Button>
-        </>
-      ) : (
-        /* 2. 수정 모드 */
-        <div className='flex w-full items-center gap-2'>
-          {mode === 'sandbox' ? (
-            // A. 연습 모드: 직접 입력 (Input)
-            <Input
-              className='h-7 text-xs'
-              value={tempName}
-              onChange={(e) => setTempName(e.target.value)}
-              placeholder='선수 이름'
-            />
-          ) : (
-            // B. 팀 모드: 팀원 선택 (Select)
-            <Select value={tempName} onValueChange={setTempName}>
-              <SelectTrigger className='h-7 text-xs'>
-                <SelectValue placeholder='팀원 선택' />
-              </SelectTrigger>
-              <SelectContent>
-                {teamMembers?.map((member) => (
-                  <SelectItem key={member.id} value={member.name}>
-                    {member.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {/* 저장/취소 버튼 */}
-          <div className='flex gap-1'>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-6 w-6 text-green-600 hover:text-green-700'
-              onClick={handleSave}
-            >
-              <Check className='h-3 w-3' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-6 w-6 text-red-500 hover:text-red-600'
-              onClick={handleCancel}
-            >
-              <X className='h-3 w-3' />
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
+import { PlayerRow } from './PlayerRow'
 
 // 메인 컴포넌트
 export function TacticsControls({
   mode, // 'sandbox' | 'team'
-  teamMembers, // 팀원 목록 배열 [{id, name}, ...]
+  teamMembers, // [{id, name}, ...]
   boardType,
   onBoardTypeChange,
   isPublic,
   onPublicChange,
   positions,
-  onPlayerUpdate, // 선수 정보 업데이트 핸들러
+  onPlayerUpdate, // (id, name)
+  isReadOnly,
 }) {
+  const [isBulkEditing, setIsBulkEditing] = useState(false)
+  const [draftNames, setDraftNames] = useState({})
+
+  const enterEdit = () => {
+    // 현재 positions 기준으로 draft 초기화
+    const init = {}
+    positions.forEach((p) => {
+      init[p.id] = p.name || ''
+    })
+    setDraftNames(init)
+    setIsBulkEditing(true)
+  }
+
+  const cancelEdit = () => {
+    setIsBulkEditing(false)
+    setDraftNames({})
+  }
+
+  const updateDraft = (id, name) => {
+    setDraftNames((prev) => ({ ...prev, [id]: name }))
+  }
+
+  const unassignedCount = useMemo(() => {
+    if (!isBulkEditing) return 0
+    return positions.filter((p) => !(draftNames[p.id] || '').trim()).length
+  }, [isBulkEditing, positions, draftNames])
+
+  // 이미 배정된 이름 목록 (중복 방지용)
+  const takenNames = useMemo(() => {
+    const names = new Set()
+    Object.values(draftNames).forEach((name) => {
+      if (name && name.trim()) {
+        names.add(name)
+      }
+    })
+    return names
+  }, [draftNames])
+
+  const saveAll = () => {
+    // 미지정 허용
+    positions.forEach((p) => {
+      const nextName = (draftNames[p.id] || '').trim()
+      onPlayerUpdate(p.id, nextName) // 빈 문자열도 저장
+    })
+
+    setIsBulkEditing(false)
+    setDraftNames({})
+  }
+
   return (
     <Card className='border-border bg-card lg:col-span-1'>
-      <CardHeader>
-        <CardTitle className='text-foreground'>설정</CardTitle>
-      </CardHeader>
       <CardContent className='space-y-6'>
         {/* Sport Type */}
         <div className='space-y-2'>
-          <Label>종목</Label>
-          <Select value={boardType} onValueChange={onBoardTypeChange}>
-            <SelectTrigger>
+          <Label>
+            종목 {isReadOnly && <span className='text-xs text-muted-foreground'>(읽기 전용)</span>}
+          </Label>
+          <Select value={boardType} disabled={isReadOnly} onValueChange={onBoardTypeChange}>
+            <SelectTrigger disabled={isReadOnly}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -162,7 +123,7 @@ export function TacticsControls({
               {isPublic ? '팀원에게 공개' : '나만 보기'}
             </p>
           </div>
-          <Switch checked={isPublic} onCheckedChange={onPublicChange} />
+          <Switch disabled={isReadOnly} checked={isPublic} onCheckedChange={onPublicChange} />
         </div>
 
         <div className='rounded-lg bg-muted/50 p-3'>
@@ -183,10 +144,57 @@ export function TacticsControls({
 
         {/* Player List */}
         <div className='space-y-2'>
-          <Label className='flex items-center gap-2'>
-            <Users className='h-4 w-4' />
-            선수 목록
-          </Label>
+          <div className='flex items-center justify-between'>
+            <Label className='flex items-center gap-2'>
+              <Users className='h-4 w-4' />
+              선수 목록
+            </Label>
+            {/* 편집 중 - 미지정 몇 명인지 보여주기 */}
+            {isBulkEditing && unassignedCount > 0 && (
+              <span className='rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground'>
+                미지정 {unassignedCount}명
+              </span>
+            )}
+
+            {/* 전체 편집 토글 버튼 */}
+            {!isReadOnly &&
+              (!isBulkEditing ? (
+                <Button
+                  className='bg-white text-black'
+                  variant='outline'
+                  size='sm'
+                  onClick={enterEdit}
+                >
+                  <Pencil className='mr-1 h-4 w-4' />
+                  편집
+                </Button>
+              ) : (
+                <div className='flex gap-2'>
+                  <Button
+                    className='bg-white text-black'
+                    variant='outline'
+                    size='sm'
+                    onClick={cancelEdit}
+                  >
+                    <X className='mr-1 h-4 w-4' />
+                    취소
+                  </Button>
+                  {/* 저장 항상 가능 */}
+                  <Button size='sm' onClick={saveAll}>
+                    <Check className='mr-1 h-4 w-4' />
+                    저장
+                  </Button>
+                </div>
+              ))}
+          </div>
+
+          {/* 편집 중 & 미입력 있을 때 안내 */}
+          {isBulkEditing && unassignedCount > 0 && (
+            <p className='text-xs text-muted-foreground'>
+              아직 배정되지 않은 선수가 있어요. 나중에 전체 편집에서 언제든지 채울 수 있어요.
+            </p>
+          )}
+
           <div className='space-y-2'>
             {positions.map((player) => (
               <PlayerRow
@@ -194,10 +202,22 @@ export function TacticsControls({
                 player={player}
                 mode={mode}
                 teamMembers={teamMembers}
-                onUpdate={onPlayerUpdate}
+                isEditing={isBulkEditing}
+                takenNames={takenNames} // [추가] 사용 중인 이름 목록 전달
+                value={isBulkEditing ? (draftNames[player.id] ?? '') : (player.name ?? '')}
+                onChange={(v) => updateDraft(player.id, v)}
               />
             ))}
           </div>
+
+          {/* 편집 모드일 때 UX 힌트 */}
+          {isBulkEditing && (
+            <p className='text-xs text-muted-foreground'>
+              {mode === 'team'
+                ? '팀 모드에서는 팀원 목록에서 선택할 수 있어요.'
+                : '연습 모드에서는 직접 이름을 입력할 수 있어요.'}
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>

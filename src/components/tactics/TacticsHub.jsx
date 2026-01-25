@@ -1,26 +1,19 @@
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Play, Users } from 'lucide-react' // 아이콘 필요
+import { Play, Users, Plus } from 'lucide-react'
 
 // 목업 데이터
 const myTeams = [
-  { id: 1, name: '불꽃슛', sport: 'football', members: 11 },
+  { id: 1, name: '불꽃슛', sport: 'soccer', members: 11 },
   { id: 2, name: '페이커팬클럽', sport: 'lol', members: 5 },
   { id: 3, name: '농구왕', sport: 'basketball', members: 8 },
 ]
 
-export function TacticsHub({ onNavigateSandbox, onNavigateTeam }) {
-  // const getSportIcon = (sport) => {
-  //   switch (sport) {
-  //     case 'lol':
-  //       return <Gamepad2 className='w-5 h-5' />
-  //     case 'basketball':
-  //       return <Target className='w-5 h-5' />
-  //     default:
-  //       return <Target className='w-5 h-5' />
-  //   }
-  // }
-
+export function TacticsHub({
+  onNavigateSandbox,
+  onViewTeamTactics, // (1) 팀 카드 클릭 시: 전술 목록 화면으로 이동
+  onCreateNewTactic, // (2) 버튼 클릭 시: 곧바로 새 전술판 열기
+}) {
   return (
     <div className='w-full mr-auto space-y-8 animate-in fade-in duration-500'>
       {/* 헤더 섹션 */}
@@ -29,13 +22,12 @@ export function TacticsHub({ onNavigateSandbox, onNavigateTeam }) {
         <p className='text-muted-foreground'>팀 전술을 계획하고 공유하세요.</p>
       </div>
 
-      {/* 1. 연습 모드 카드 (Hero Section) */}
+      {/* 연습 모드 (기존 동일) */}
       <Card
         className='w-full relative overflow-hidden p-8 border-2 cursor-pointer transition-all hover:shadow-xl group'
         style={{ borderColor: '#529DCB' }}
         onClick={onNavigateSandbox}
       >
-        {/* 배경 그라디언트 효과 */}
         <div className='absolute inset-0 bg-linear-to-br from-[#529DCB]/10 to-transparent opacity-50' />
         <div className='relative flex items-center justify-between z-10'>
           <div className='flex items-center gap-6'>
@@ -53,7 +45,7 @@ export function TacticsHub({ onNavigateSandbox, onNavigateTeam }) {
         </div>
       </Card>
 
-      {/* 2. 내 팀 목록 섹션 */}
+      {/* 내 팀 목록 섹션 */}
       <div>
         <h2 className='text-xl font-bold mb-4 flex items-center gap-2'>
           <Users className='w-5 h-5' /> My Teams
@@ -63,12 +55,13 @@ export function TacticsHub({ onNavigateSandbox, onNavigateTeam }) {
           {myTeams.map((team) => (
             <Card
               key={team.id}
-              className='p-6 cursor-pointer hover:border-[#529DCB] hover:shadow-md transition-all group'
-              onClick={() => onNavigateTeam(team)}
+              className='p-6 cursor-pointer hover:border-[#529DCB] hover:shadow-md transition-all group relative'
+              // 1. 카드 전체 클릭 -> 전술 목록 보기
+              onClick={() => onViewTeamTactics(team)}
             >
               <div className='flex items-start justify-between mb-4'>
                 <div className='w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-2xl group-hover:bg-[#529DCB]/10 transition-colors'>
-                  {team.sport === 'football' ? '⚽' : team.sport === 'lol' ? '🎮' : '🏀'}
+                  {team.sport === 'soccer' ? '⚽' : team.sport === 'lol' ? '🎮' : '🏀'}
                 </div>
                 <div className='px-2 py-1 rounded bg-muted text-xs font-medium text-muted-foreground uppercase'>
                   {team.sport}
@@ -80,9 +73,14 @@ export function TacticsHub({ onNavigateSandbox, onNavigateTeam }) {
 
               <Button
                 variant='outline'
-                className='w-full group-hover:text-[#529DCB] group-hover:border-[#529DCB]'
+                className='w-full group-hover:text-[#529DCB] hover:text-white group-hover:border-[#529DCB]'
+                // 2. 버튼 클릭 -> 이벤트 전파 막고(stopPropagation) 바로 새 전술 만들기
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onCreateNewTactic(team)
+                }}
               >
-                전술판 열기
+                <Plus className='w-4 h-4 mr-2' />새 전술 만들기
               </Button>
             </Card>
           ))}

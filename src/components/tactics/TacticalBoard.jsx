@@ -1,22 +1,36 @@
-import { useRef, useCallback } from 'react'
+import { useRef, useCallback, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { boardBackgrounds, boardTitles } from './boardUtils'
+import { boardBackgrounds, boardTitles, calculateFormation } from './boardUtils'
 
-export function TacticalBoardV0({
+export function TacticalBoard({
   boardType,
   positions,
   onPositionChange,
   draggingId,
   onDraggingChange,
+  isReadOnly,
 }) {
   const boardRef = useRef(null)
+
+  const currentFormation = useMemo(
+    () => calculateFormation(positions, boardType),
+    [positions, boardType],
+  )
 
   // Drag handlers
   const handleMouseDown = useCallback(
     (id) => {
+      if (isReadOnly) return
+
+      // 축구 모드일 때 GK는 고정 (드래그 방지)
+      if (boardType === 'soccer') {
+        const player = positions.find((p) => p.id === id)
+        if (player?.role === 'GK') return
+      }
+
       onDraggingChange(id)
     },
-    [onDraggingChange],
+    [onDraggingChange, isReadOnly, boardType, positions],
   )
 
   const handleMouseMove = useCallback(
@@ -61,11 +75,22 @@ export function TacticalBoardV0({
   return (
     <Card className='border-border bg-card lg:col-span-3'>
       <CardHeader>
-        <CardTitle className='text-foreground'>{boardTitles[boardType]}</CardTitle>
-        <CardDescription>선수 아이콘을 드래그하여 위치를 조정하세요</CardDescription>
+        <div className='flex items-center justify-between'>
+          <CardTitle className='text-foreground'>{boardTitles[boardType]}</CardTitle>
+          {/* 포메이션 뱃지 표시 */}
+          {currentFormation && (
+            <div className='rounded-md bg-muted px-3 py-1 font-mono text-lg font-bold tracking-widest text-primary'>
+              {currentFormation}
+            </div>
+          )}
+        </div>
+        <CardDescription className='-mt-2'>
+          선수 아이콘을 드래그하여 위치를 조정하세요
+        </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className='-mt-2'>
         <div
+          id='tactical-board-inner'
           ref={boardRef}
           className='relative aspect-square w-full cursor-crosshair overflow-hidden rounded-xl border border-border'
           onMouseMove={handleMouseMove}
@@ -81,17 +106,34 @@ export function TacticalBoardV0({
           {positions.map((player) => (
             <div
               key={player.id}
-              className={`absolute flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow-lg transition-shadow active:cursor-grabbing ${player.color} ${
-                draggingId === player.id ? 'scale-110 shadow-xl' : 'hover:scale-105'
-              }`}
+              // 1. [부모 래퍼]: 위치(left, top)와 드래그 이벤트를 담당합니다.
+              className={`tactic-player absolute flex flex-col items-center -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing group`}
               style={{
                 left: `${player.x}%`,
                 top: `${player.y}%`,
+                zIndex: draggingId === player.id ? 50 : 10, // 드래그 중인 말을 맨 위로
               }}
               onMouseDown={() => handleMouseDown(player.id)}
               onTouchStart={() => handleMouseDown(player.id)}
             >
-              {player.name}
+              {/* 2. [선수 말 (원)]: 크기를 키우고(h-20 w-20), 안에 항상 Role을 표시합니다. */}
+              <div
+                className={`
+        flex h-20 w-20 items-center justify-center rounded-full border-4 border-white 
+        shadow-lg transition-transform 
+        ${player.color} 
+        ${draggingId === player.id ? 'scale-110 shadow-xl' : 'group-hover:scale-105'}
+      `}
+              >
+                <span className='text-lg font-bold text-white drop-shadow-md'>{player.role}</span>
+              </div>
+
+              {/* 3. [이름표]: 원 바로 아래에 이름을 표시합니다. (이름이 있을 때만) */}
+              {player.name && (
+                <span className='mt-1 max-w-[120px] truncate rounded bg-white/60 px-2 py-0.5 text-xs font-medium text-[#256238] backdrop-blur-sm'>
+                  {player.name}
+                </span>
+              )}
             </div>
           ))}
         </div>
