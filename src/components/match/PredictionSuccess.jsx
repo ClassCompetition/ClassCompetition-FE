@@ -8,7 +8,8 @@ export function PredictionSuccess({ selectedTeam, betAmount, matchData }) {
       </div>
       <p className='mt-4 text-lg font-semibold text-foreground'>예측이 등록되었습니다!</p>
       <p className='mt-2 text-sm text-muted-foreground'>
-        {selectedTeam === 'A' ? matchData.teamA.name : matchData.teamB.name}에 {parseInt(betAmount).toLocaleString()} P 베팅
+        {selectedTeam === 'A' ? matchData.teamA.name : matchData.teamB.name}에{' '}
+        {parseInt(betAmount).toLocaleString()} P 베팅
       </p>
     </div>
   )

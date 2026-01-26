@@ -3,13 +3,24 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useState } from 'react'
-import { Trophy, Users, Target, LayoutDashboard, Menu, User, X, ChevronLeft } from 'lucide-react'
+import {
+  Trophy,
+  Users,
+  Target,
+  LayoutDashboard,
+  Menu,
+  User,
+  X,
+  ChevronLeft,
+  Vote,
+} from 'lucide-react'
 import { useUser } from '@/contexts/UserContext'
 
 const navigation = [
   { name: '대시보드', href: '/dashboard', icon: LayoutDashboard },
   { name: '내 팀', href: '/dashboard/teams', icon: Users },
   { name: '대회', href: '/dashboard/tournaments', icon: Trophy },
+  { name: '승부예측', href: '/dashboard/predict', icon: Vote },
   { name: '전술 보드', href: '/dashboard/tactics', icon: Target },
   { name: '프로필', href: '/dashboard/profile', icon: User },
 ]
