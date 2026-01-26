@@ -109,8 +109,8 @@ export default function Tournaments() {
           </div>
         </Card>
 
-        <Card className='p-4 cursor-pointer hover:bg-accent transition-colors' asChild>
-          <Link to='/dashboard/tournaments/create'>
+        <Link to='/dashboard/tournaments/create'>
+          <Card className='p-4 cursor-pointer hover:bg-accent transition-colors'>
             <div className='flex items-center gap-3'>
               <div className='rounded-lg bg-green-500/10 p-3'>
                 <Plus className='h-6 w-6 text-green-500' />
@@ -120,8 +120,8 @@ export default function Tournaments() {
                 <p className='text-sm text-muted-foreground'>대회를 시작하세요</p>
               </div>
             </div>
-          </Link>
-        </Card>
+          </Card>
+        </Link>
       </div>
 
       {/* 검색 */}
