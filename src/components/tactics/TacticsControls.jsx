@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -26,9 +27,19 @@ export function TacticsControls({
 
   isReadOnly,
   isTeamMode, // [추가] 팀 모드 여부
+
+  tacticName,
+  onTacticNameChange,
 }) {
   const [isBulkEditing, setIsBulkEditing] = useState(false)
   const [draftNames, setDraftNames] = useState({})
+  const [isTacticNameEditing, setIsTacticNameEditing] = useState(false)
+  const [tempTacticName, setTempTacticName] = useState(tacticName || '')
+
+  // tacticName prop이 변경되면 tempTacticName도 업데이트
+  useEffect(() => {
+    setTempTacticName(tacticName || '')
+  }, [tacticName])
 
   const enterEdit = () => {
     // 현재 positions 기준으로 draft 초기화
@@ -79,6 +90,58 @@ export function TacticsControls({
   return (
     <Card className='border-border bg-card lg:col-span-1'>
       <CardContent className='space-y-6'>
+        {/* 1. 전술명 입력 섹션 */}
+        <div className='space-y-2'>
+          <div className='flex items-center justify-between'>
+            <Label htmlFor='tactic-name'>전술명</Label>
+            {!isReadOnly && !isTacticNameEditing && (
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={() => setIsTacticNameEditing(true)}
+                className='h-7 px-2 text-xs'
+              >
+                <Pencil className='mr-1 h-3 w-3' />
+                수정
+              </Button>
+            )}
+            {isTacticNameEditing && (
+              <div className='flex gap-1'>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  onClick={() => {
+                    onTacticNameChange(tempTacticName)
+                    setIsTacticNameEditing(false)
+                  }}
+                  className='h-7 px-2 text-xs'
+                >
+                  <Check className='mr-1 h-3 w-3' />
+                  저장
+                </Button>
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  onClick={() => {
+                    setTempTacticName(tacticName)
+                    setIsTacticNameEditing(false)
+                  }}
+                  className='h-7 px-2 text-xs'
+                >
+                  <X className='mr-1 h-3 w-3' />
+                  취소
+                </Button>
+              </div>
+            )}
+          </div>
+          <Input
+            id='tactic-name'
+            placeholder='전술 이름을 입력하세요'
+            value={isTacticNameEditing ? tempTacticName : tacticName}
+            onChange={(e) => setTempTacticName(e.target.value)}
+            disabled={isReadOnly || !isTacticNameEditing} // 읽기 전용이거나 편집 모드가 아니면 수정 불가
+          />
+        </div>
         {/* Sport Type */}
         <div className='space-y-2'>
           <Label>종목</Label>

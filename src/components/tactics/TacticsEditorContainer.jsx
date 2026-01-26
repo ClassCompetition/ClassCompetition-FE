@@ -15,6 +15,7 @@ export function TacticsEditorContainer({ mode, team, initialData, isReadOnly, on
   )
   const [positions, setPositions] = useState(initialPositions[boardType] || [])
   const [isPublic, setIsPublic] = useState(initialData?.isPublic ?? false) // 초기값 설정
+  const [tacticName, setTacticName] = useState(initialData?.name || '') // 전술명 상태
   const [draggingId, setDraggingId] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
 
@@ -198,6 +199,8 @@ export function TacticsEditorContainer({ mode, team, initialData, isReadOnly, on
           positions={positions}
           isReadOnly={isReadOnly}
           isTeamMode={!!team} // 팀 모드인지 전달
+          tacticName={tacticName} // 전술명
+          onTacticNameChange={setTacticName} // 전술명 변경 함수
         />
 
         {/* 캡처 대상 영역 (ID 부여) */}
