@@ -284,6 +284,50 @@ export function TacticsControls({
             </p>
           )}
         </div>
+
+        {/* 후보 선수 목록 (팀 모드일 때만 표시) */}
+        {isTeamMode &&
+          teamMembers &&
+          teamMembers.length > 0 &&
+          (() => {
+            // 전술판에 배치된 선수 이름 목록
+            const assignedNames = new Set(
+              positions.map((p) => p.name).filter((name) => name && name.trim()),
+            )
+
+            // 배치되지 않은 후보 선수들
+            const substitutes = teamMembers.filter((member) => !assignedNames.has(member.name))
+
+            if (substitutes.length === 0) return null
+
+            return (
+              <div className='space-y-2 pt-4 border-t border-border'>
+                <Label className='flex items-center gap-2'>
+                  <Users className='h-4 w-4' />
+                  후보 선수 ({substitutes.length}명)
+                </Label>
+                <div className='rounded-lg bg-muted/30 p-3 space-y-2'>
+                  {substitutes.map((member) => (
+                    <div
+                      key={member.id}
+                      className='flex items-center justify-between text-sm p-2 rounded bg-background'
+                    >
+                      <div className='flex items-center gap-2'>
+                        <span className='font-medium text-foreground'>{member.name}</span>
+                        {member.position && (
+                          <span className='text-xs text-muted-foreground'>({member.position})</span>
+                        )}
+                      </div>
+                      <span className='text-xs text-muted-foreground'>{member.joinedAt}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className='text-xs text-muted-foreground'>
+                  전술판에 배치되지 않은 팀원입니다. 편집 모드에서 선수를 배치할 수 있어요.
+                </p>
+              </div>
+            )
+          })()}
       </CardContent>
     </Card>
   )
