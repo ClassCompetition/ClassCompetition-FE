@@ -81,25 +81,38 @@ export function TacticsEditorContainer({ mode, team, initialData, isReadOnly, on
 
   // [이미지 다운로드] - html-to-image 사용
   const handleDownloadImage = async () => {
-    // 1. TacticalBoard 내부의 컨테이너를 타겟팅
+    // [수정 1] TacticalBoard.jsx 안에 실제로 존재하는 ID를 타겟팅합니다.
     const element = document.getElementById('tactical-board-inner')
-    if (!element) return
+
+    if (!element) {
+      alert('캡처할 영역을 찾을 수 없습니다.')
+      return
+    }
 
     try {
-      // 2. toPng로 변환
+      // [수정 2] 캡처 직전 로딩 대기 (LoL 맵 이미지가 렌더링될 시간 확보)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+
       const dataUrl = await toPng(element, {
-        cacheBust: true,
-        pixelRatio: 2, // 고해상도
-        backgroundColor: '#ffffff', // 투명도 문제 해결을 위해 흰색 배경 지정
+        cacheBust: true, // 캐시 무시하고 이미지 새로 불러오기
+        pixelRatio: 2, // 고화질
+        backgroundColor: '#ffffff', // 투명 배경 방지
+        // 아래 옵션들이 외부 이미지(LoL맵) 로딩 실패를 방지합니다.
+        skipAutoScale: true,
+        style: {
+          // 캡처 시 강제로 크기를 확보하여 '빈 파일' 오류 방지
+          width: element.offsetWidth + 'px',
+          height: element.offsetHeight + 'px',
+        },
       })
 
       const link = document.createElement('a')
-      link.download = `tactics-bg-${team?.name || 'sandbox'}-${Date.now()}.png`
+      link.download = `tactics-${boardType}-${Date.now()}.png`
       link.href = dataUrl
       link.click()
     } catch (err) {
       console.error('Image capture failed:', err)
-      alert('이미지 저장에 실패했습니다.')
+      alert('이미지 저장 중 오류가 발생했습니다. 다시 시도해 주세요.')
     }
   }
 
