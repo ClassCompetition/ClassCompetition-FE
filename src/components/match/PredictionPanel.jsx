@@ -2,18 +2,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Coins } from 'lucide-react'
 import { PredictionSuccess } from './PredictionSuccess'
 import { PredictionForm } from './PredictionForm'
+import { usePredictionStore } from '@/stores/usePredictionStore'
 
-export function PredictionPanel({
-  matchData,
-  selectedTeam,
-  setSelectedTeam,
-  betAmount,
-  setBetAmount,
-  maxBet,
-  isSubmitting,
-  submitted,
-  onSubmit,
-}) {
+export function PredictionPanel({ matchData }) {
+  const {
+    selectedTeam,
+    setSelectedTeam,
+    betAmount,
+    setBetAmount,
+    isSubmitting,
+    submitted,
+    submitPrediction,
+  } = usePredictionStore()
+
+  const maxBet = Math.min(matchData.userPoints, 500)
+
+  const handleSubmit = () => {
+    submitPrediction(matchData)
+  }
+
   return (
     <Card className='border-border bg-card'>
       <CardHeader>
@@ -39,7 +46,7 @@ export function PredictionPanel({
             setBetAmount={setBetAmount}
             maxBet={maxBet}
             isSubmitting={isSubmitting}
-            onSubmit={onSubmit}
+            onSubmit={handleSubmit}
           />
         )}
       </CardContent>

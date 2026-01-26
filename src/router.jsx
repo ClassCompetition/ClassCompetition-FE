@@ -84,7 +84,7 @@ const router = createBrowserRouter([
                 element: <TournamentSettings />,
               },
               {
-                path: 'match/:matchId',
+                path: ':id/match/:matchId',
                 element: <TournamentMatchDetail />,
               },
             ],

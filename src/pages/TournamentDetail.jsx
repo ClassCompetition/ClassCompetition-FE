@@ -386,7 +386,7 @@ export default function TournamentDetail() {
                         <Button
                           size='sm'
                           className='ml-4'
-                          onClick={() => navigate(`/dashboard/tournaments/match/${match.id}`)}
+                          onClick={() => navigate(`/dashboard/tournaments/${id}/match/${match.id}`)}
                         >
                           승부예측
                         </Button>
@@ -396,7 +396,7 @@ export default function TournamentDetail() {
                           variant='ghost'
                           size='sm'
                           className='ml-4'
-                          onClick={() => navigate(`/dashboard/tournaments/match/${match.id}`)}
+                          onClick={() => navigate(`/dashboard/tournaments/${id}/match/${match.id}`)}
                         >
                           상세보기
                         </Button>
