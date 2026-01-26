@@ -9,6 +9,8 @@ export function TacticalBoard({
   draggingId,
   onDraggingChange,
   isReadOnly,
+  onPlayerClick,
+  isPositionLocked,
 }) {
   const boardRef = useRef(null)
 
@@ -21,6 +23,7 @@ export function TacticalBoard({
   const handleMouseDown = useCallback(
     (id) => {
       if (isReadOnly) return
+      if (isPositionLocked) return
 
       // 축구 모드일 때 GK는 고정 (드래그 방지)
       if (boardType === 'soccer') {
@@ -30,7 +33,7 @@ export function TacticalBoard({
 
       onDraggingChange(id)
     },
-    [onDraggingChange, isReadOnly, boardType, positions],
+    [onDraggingChange, isReadOnly, boardType, positions, isPositionLocked],
   )
 
   const handleMouseMove = useCallback(
@@ -107,7 +110,8 @@ export function TacticalBoard({
             <div
               key={player.id}
               // 1. [부모 래퍼]: 위치(left, top)와 드래그 이벤트를 담당합니다.
-              className={`tactic-player absolute flex flex-col items-center -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing group`}
+              className={`tactic-player absolute flex flex-col items-center -translate-x-1/2 -translate-y-1/2 group transition-colors 
+                ${isReadOnly ? 'cursor-default' : isPositionLocked ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
               style={{
                 left: `${player.x}%`,
                 top: `${player.y}%`,
@@ -115,6 +119,10 @@ export function TacticalBoard({
               }}
               onMouseDown={() => handleMouseDown(player.id)}
               onTouchStart={() => handleMouseDown(player.id)}
+              onClick={(e) => {
+                e.stopPropagation()
+                onPlayerClick?.(player)
+              }}
             >
               {/* 2. [선수 말 (원)]: 크기를 키우고(h-20 w-20), 안에 항상 Role을 표시합니다. */}
               <div
@@ -139,13 +147,15 @@ export function TacticalBoard({
         </div>
 
         {/* Instructions */}
-        <div className='mt-4 rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground'>
-          <p>
-            <strong className='text-foreground'>사용법:</strong> 선수 아이콘을 드래그하여 원하는
-            위치로 이동하세요. 모바일에서는 터치하여 드래그할 수 있습니다. 변경 사항은 저장 버튼을
-            눌러야 반영됩니다.
-          </p>
-        </div>
+        {!isReadOnly && (
+          <div className='mt-4 rounded-lg bg-muted/50 p-4 text-sm text-muted-foreground'>
+            <p>
+              <strong className='text-foreground'>사용법:</strong> 선수 아이콘을 드래그하여 원하는
+              위치로 이동하세요. 모바일에서는 터치하여 드래그할 수 있습니다. 변경 사항은 저장 버튼을
+              눌러야 반영됩니다.
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

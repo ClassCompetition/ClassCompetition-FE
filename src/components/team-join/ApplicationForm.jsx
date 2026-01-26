@@ -1,4 +1,3 @@
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import {
@@ -8,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useEffect } from 'react'
+import { MOCK_USER_PROFILES } from '@/data/mockData'
 import { LoLApplicationForm } from './sport-forms/LoLApplicationForm'
 import { FootballApplicationForm } from './sport-forms/FootballApplicationForm'
 import { BasketballApplicationForm } from './sport-forms/BasketballApplicationForm'
@@ -31,13 +32,42 @@ export function ApplicationForm({
   setPreferredFoot,
   height,
   setHeight,
-  introduction,
-  setIntroduction,
   isJoining,
   isFormValid,
   onCancel,
   onSubmit,
 }) {
+  // [Autofill] 내 프로필 정보 불러오기
+  useEffect(() => {
+    const userProfile = MOCK_USER_PROFILES[searchResult.sportType]
+    if (userProfile) {
+      if (userProfile.position) setSelectedPosition(userProfile.position)
+
+      // LOL Specifics
+      if (searchResult.sportType === 'lol') {
+        if (userProfile.tier) setTier(userProfile.tier)
+        if (userProfile.champions) setMainChampions(userProfile.champions)
+      }
+
+      // Soccer/Futsal Specifics
+      if (['soccer', 'futsal'].includes(searchResult.sportType)) {
+        if (userProfile.preferredFoot) setPreferredFoot(userProfile.preferredFoot)
+      }
+
+      // Basketball Specifics
+      if (searchResult.sportType === 'basketball') {
+        if (userProfile.height) setHeight(userProfile.height)
+      }
+    }
+  }, [
+    searchResult.sportType,
+    setSelectedPosition,
+    setTier,
+    setMainChampions,
+    setPreferredFoot,
+    setHeight,
+  ])
+
   return (
     <div className='space-y-4 border-t border-border pt-4'>
       <h4 className='font-semibold text-foreground'>가입 신청서</h4>
@@ -59,25 +89,34 @@ export function ApplicationForm({
       </div>
 
       {searchResult.sportType === 'lol' && (
-        <LoLApplicationForm tier={tier} setTier={setTier} mainChampions={mainChampions} setMainChampions={setMainChampions} />
+        <LoLApplicationForm
+          tier={tier}
+          setTier={setTier}
+          mainChampions={mainChampions}
+          setMainChampions={setMainChampions}
+        />
       )}
 
       {(searchResult.sportType === 'soccer' || searchResult.sportType === 'futsal') && (
-        <FootballApplicationForm preferredFoot={preferredFoot} setPreferredFoot={setPreferredFoot} />
+        <FootballApplicationForm
+          preferredFoot={preferredFoot}
+          setPreferredFoot={setPreferredFoot}
+        />
       )}
 
-      {searchResult.sportType === 'basketball' && <BasketballApplicationForm height={height} setHeight={setHeight} />}
-
-      <div className='space-y-2'>
-        <Label>자기소개 (선택)</Label>
-        <Input placeholder='팀에 하고 싶은 말을 적어주세요' value={introduction} onChange={(e) => setIntroduction(e.target.value)} />
-      </div>
+      {searchResult.sportType === 'basketball' && (
+        <BasketballApplicationForm height={height} setHeight={setHeight} />
+      )}
 
       <div className='flex gap-2'>
         <Button variant='outline' onClick={onCancel} className='flex-1 bg-transparent'>
           취소
         </Button>
-        <Button onClick={onSubmit} disabled={isJoining || !isFormValid()} className='flex-1 bg-primary text-primary-foreground hover:bg-primary/90'>
+        <Button
+          onClick={onSubmit}
+          disabled={isJoining || !isFormValid()}
+          className='flex-1 bg-primary text-primary-foreground hover:bg-primary/90'
+        >
           {isJoining ? '신청 중...' : '가입 신청하기'}
         </Button>
       </div>

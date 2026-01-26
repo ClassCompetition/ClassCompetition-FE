@@ -2,12 +2,12 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Play, Users, Plus } from 'lucide-react'
 
-// 목업 데이터
-const myTeams = [
-  { id: 1, name: '불꽃슛', sport: 'soccer', members: 11 },
-  { id: 2, name: '페이커팬클럽', sport: 'lol', members: 5 },
-  { id: 3, name: '농구왕', sport: 'basketball', members: 8 },
-]
+import { MOCK_TEAMS } from '@/data/mockData'
+
+// 목업 데이터: 현재 유저가 속한 팀만 필터링 (간략화된 로직)
+const myTeams = MOCK_TEAMS.filter(
+  (team) => team.currentUserRole === 'leader' || team.currentUserRole === 'member',
+)
 
 export function TacticsHub({
   onNavigateSandbox,
@@ -69,7 +69,7 @@ export function TacticsHub({
               </div>
 
               <h3 className='text-lg font-bold mb-1'>{team.name}</h3>
-              <p className='text-sm text-muted-foreground mb-4'>멤버 {team.members}명</p>
+              <p className='text-sm text-muted-foreground mb-4'>멤버 {team.members.length}명</p>
 
               <Button
                 variant='outline'

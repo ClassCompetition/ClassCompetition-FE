@@ -7,7 +7,7 @@ export function MatchHeader({ matchData }) {
   return (
     <>
       <Link
-        to='/dashboard/tournaments/1'
+        to={`/dashboard/tournaments/${matchData.tournamentId}`}
         className='inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
       >
         <ArrowLeft className='h-4 w-4' />
@@ -26,7 +26,9 @@ export function MatchHeader({ matchData }) {
                 <div className='mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 sm:h-24 sm:w-24'>
                   <Gamepad2 className='h-10 w-10 text-primary sm:h-12 sm:w-12' />
                 </div>
-                <h2 className='mt-3 text-lg font-bold text-foreground sm:text-xl'>{matchData.teamA.name}</h2>
+                <h2 className='mt-3 text-lg font-bold text-foreground sm:text-xl'>
+                  {matchData.teamA.name}
+                </h2>
                 <p className='text-sm text-muted-foreground'>{matchData.teamA.record}</p>
               </div>
 
@@ -38,7 +40,9 @@ export function MatchHeader({ matchData }) {
                 <div className='mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-accent/10 sm:h-24 sm:w-24'>
                   <Trophy className='h-10 w-10 text-accent sm:h-12 sm:w-12' />
                 </div>
-                <h2 className='mt-3 text-lg font-bold text-foreground sm:text-xl'>{matchData.teamB.name}</h2>
+                <h2 className='mt-3 text-lg font-bold text-foreground sm:text-xl'>
+                  {matchData.teamB.name}
+                </h2>
                 <p className='text-sm text-muted-foreground'>{matchData.teamB.record}</p>
               </div>
             </div>

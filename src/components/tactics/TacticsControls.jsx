@@ -23,7 +23,9 @@ export function TacticsControls({
   onPublicChange,
   positions,
   onPlayerUpdate, // (id, name)
+
   isReadOnly,
+  isTeamMode, // [추가] 팀 모드 여부
 }) {
   const [isBulkEditing, setIsBulkEditing] = useState(false)
   const [draftNames, setDraftNames] = useState({})
@@ -79,11 +81,13 @@ export function TacticsControls({
       <CardContent className='space-y-6'>
         {/* Sport Type */}
         <div className='space-y-2'>
-          <Label>
-            종목 {isReadOnly && <span className='text-xs text-muted-foreground'>(읽기 전용)</span>}
-          </Label>
-          <Select value={boardType} disabled={isReadOnly} onValueChange={onBoardTypeChange}>
-            <SelectTrigger disabled={isReadOnly}>
+          <Label>종목</Label>
+          <Select
+            value={boardType}
+            disabled={isReadOnly || isTeamMode} // [변경] 읽기 전용이거나 팀 모드면 변경 불가
+            onValueChange={onBoardTypeChange}
+          >
+            <SelectTrigger disabled={isReadOnly || isTeamMode}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

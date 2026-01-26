@@ -20,9 +20,9 @@ const ACTIVE_MATCHES = [
     tournament: '2026 학과 대항전',
     teamA: '컴공 Tigers',
     teamB: '전자 Eagles',
-    date: '2026.01.25 14:00',
+    date: '2026.01.20 14:00', // 이미 종료된 경기
     sport: 'LoL',
-    status: 'OPEN', // 베팅 가능
+    status: 'LOCKED', // 베팅 마감
     ratioA: 1.8,
     ratioB: 2.1,
   },

@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format } from 'date-fns'
 import { ko } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
+import { Switch } from '@/components/ui/switch'
 import { ArrowLeft, CalendarIcon, Gamepad2, Target, Trophy, Shuffle, PenTool } from 'lucide-react'
 
 const sportTypes = [
@@ -59,6 +60,14 @@ export default function TournamentCreate() {
   const [startDate, setStartDate] = useState()
   const [endDate, setEndDate] = useState()
   const [isLoading, setIsLoading] = useState(false)
+  const [isPrivate, setIsPrivate] = useState(false)
+  const [inviteCode, setInviteCode] = useState(() =>
+    Math.random().toString(36).substring(2, 8).toUpperCase(),
+  )
+
+  const regenerateInviteCode = () => {
+    setInviteCode(Math.random().toString(36).substring(2, 8).toUpperCase())
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -72,6 +81,8 @@ export default function TournamentCreate() {
       bracketGeneration,
       startDate,
       endDate,
+      isPrivate,
+      inviteCode: isPrivate ? inviteCode : null,
     })
 
     await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -231,6 +242,39 @@ export default function TournamentCreate() {
                     대회 생성 후 참가 팀이 확정되면 대진표를 직접 구성할 수 있습니다.
                   </p>
                 )}
+              </div>
+            )}
+
+            <div className='flex items-center justify-between rounded-lg border p-4'>
+              <div className='space-y-0.5'>
+                <Label className='text-base'>비공개 대회</Label>
+                <div className='text-sm text-muted-foreground'>
+                  초대 코드가 있는 팀만 참가 신청을 할 수 있습니다.
+                </div>
+              </div>
+              <Switch checked={isPrivate} onCheckedChange={setIsPrivate} />
+            </div>
+
+            {isPrivate && (
+              <div className='space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4'>
+                <Label>초대 코드 (자동 생성됨)</Label>
+                <div className='flex items-center gap-2'>
+                  <div className='flex-1 rounded-md border bg-background px-3 py-2 font-mono text-lg font-bold tracking-widest text-center'>
+                    {inviteCode}
+                  </div>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='icon'
+                    onClick={regenerateInviteCode}
+                    title='새 코드 생성'
+                  >
+                    <Shuffle className='h-4 w-4' />
+                  </Button>
+                </div>
+                <p className='text-xs text-muted-foreground text-center'>
+                  이 코드를 참가 팀에게 공유하세요.
+                </p>
               </div>
             )}
 

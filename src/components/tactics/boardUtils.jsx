@@ -1,4 +1,5 @@
 // Initial positions for different sports
+import LolBg from '@/assets/Lolbg.png'
 export const initialPositions = {
   lol: [
     { id: '1', name: '', role: 'TOP', x: 15, y: 15, color: 'bg-[#529DCB]' }, // Top -> TOP
@@ -230,36 +231,17 @@ export const calculateFormation = (positions, boardType) => {
 // Board backgrounds
 export const boardBackgrounds = {
   lol: (
-    <div className='absolute inset-0 bg-linear-to-br from-[#529DCB]/20 via-slate-200 to-[#D46934]/20'>
-      {/* Simplified Summoner's Rift representation */}
-      <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
-        {/* River */}
-        <path d='M0 100 L100 0' stroke='rgba(59, 130, 246, 0.3)' strokeWidth='8' fill='none' />
-        {/* Mid lane */}
-        <path d='M15 85 L85 15' stroke='rgba(156, 163, 175, 0.2)' strokeWidth='3' fill='none' />
-        {/* Top lane */}
-        <path
-          d='M10 85 L10 10 L85 10'
-          stroke='rgba(156, 163, 175, 0.2)'
-          strokeWidth='3'
-          fill='none'
-        />
-        {/* Bot lane */}
-        <path
-          d='M15 90 L90 90 L90 15'
-          stroke='rgba(156, 163, 175, 0.2)'
-          strokeWidth='3'
-          fill='none'
-        />
-        {/* Blue base */}
-        <circle cx='8' cy='92' r='6' fill='rgba(59, 130, 246, 0.3)' />
-        {/* Red base */}
-        <circle cx='92' cy='8' r='6' fill='rgba(239, 68, 68, 0.3)' />
-      </svg>
+    <div className='absolute inset-0 bg-[#0A1428] pointer-events-none select-none'>
+      <img
+        src={LolBg}
+        alt='Summoners Rift'
+        className='w-full h-full object-cover opacity-80 pointer-events-none select-none'
+        draggable={false}
+      />
     </div>
   ),
   soccer: (
-    <div className='absolute inset-0 bg-[#71BF50]/40'>
+    <div className='absolute inset-0 bg-[#71BF50]/40 pointer-events-none select-none'>
       <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
         {/* Field outline */}
         <rect
@@ -322,7 +304,7 @@ export const boardBackgrounds = {
     </div>
   ),
   futsal: (
-    <div className='absolute inset-0 bg-[#ECA063]/30'>
+    <div className='absolute inset-0 bg-[#ECA063]/30 pointer-events-none select-none'>
       <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
         {/* Court outline */}
         <rect
@@ -358,7 +340,7 @@ export const boardBackgrounds = {
     </div>
   ),
   basketball: (
-    <div className='absolute inset-0 bg-[#D46934]/25'>
+    <div className='absolute inset-0 bg-[#D46934]/25 pointer-events-none select-none'>
       <svg className='h-full w-full' viewBox='0 0 100 100' preserveAspectRatio='none'>
         {/* Court outline */}
         <rect

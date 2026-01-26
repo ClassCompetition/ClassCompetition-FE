@@ -1,45 +1,30 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { TacticsHub } from '@/components/tactics/TacticsHub'
 import { TeamTacticsList } from '@/components/tactics/TeamTacticsList'
 import { TacticsEditorContainer } from '@/components/tactics/TacticsEditorContainer'
-
-// [데이터 중앙 관리] 목업 데이터는 여기서 한 번만 정의해서 자식들에게 내려줍니다.
-const CURRENT_USER = {
-  id: 101,
-  name: '손흥민',
-}
-
-const MOCK_SAVED_TACTICS = [
-  {
-    id: 1,
-    creatorId: 101,
-    creatorName: '손흥민',
-    date: '2024-03-15',
-    type: 'formation',
-    isPublic: true,
-  },
-  {
-    id: 2,
-    creatorId: 102,
-    creatorName: '이강인',
-    date: '2024-03-10',
-    type: 'strategy',
-    isPublic: false,
-  },
-  {
-    id: 3,
-    creatorId: 103,
-    creatorName: '김민재',
-    date: '2024-03-01',
-    type: 'setpiece',
-    isPublic: true,
-  },
-]
+import { CURRENT_USER, MOCK_SAVED_TACTICS } from '@/data/mockData'
 
 export default function Tactics() {
+  const location = useLocation()
   const [view, setView] = useState('hub')
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [selectedTacticId, setSelectedTacticId] = useState(null)
+
+  // URL state로 들어온 값이 있으면 처리
+  useEffect(() => {
+    if (location.state?.teamId) {
+      // MOCK_TEAMS 찾기 로직이 필요한데, 여기서는 selectedTeam에 team 객체 전체가 필요함.
+      // 하지만 TacticsHub에서 MOCK_TEAMS를 불러오고 있음.
+      // 여기서도 데이터를 import하거나, 이전 페이지에서 객체를 넘겨주어야 함.
+      // 지금은 일단 location.state.team 객체가 있다고 가정하거나, mockData에서 찾음.
+      const team = location.state.team
+      if (team) {
+        setSelectedTeam(team)
+        setView('list')
+      }
+    }
+  }, [location.state])
 
   // [핵심] 읽기 전용 모드 상태 추가
   const [isReadOnly, setIsReadOnly] = useState(false)

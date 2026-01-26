@@ -11,7 +11,7 @@ export function TacticsEditorContainer({ mode, team, initialData, isReadOnly, on
   const [boardType, setBoardType] = useState(
     initialData?.type && ['soccer', 'futsal', 'basketball', 'lol'].includes(initialData.type)
       ? initialData.type
-      : team?.sport || 'soccer',
+      : (team?.sportType || team?.sport || 'soccer').toLowerCase(),
   )
   const [positions, setPositions] = useState(initialPositions[boardType] || [])
   const [isPublic, setIsPublic] = useState(initialData?.isPublic ?? false) // 초기값 설정
@@ -50,6 +50,15 @@ export function TacticsEditorContainer({ mode, team, initialData, isReadOnly, on
     setPositions((prev) =>
       prev.map((p) => {
         if (p.id === id) {
+          // [수정] LoL은 위치가 바뀌어도 역할(포지션)이 바뀌지 않음 (고정)
+          if (boardType === 'lol') {
+            return {
+              ...p,
+              x,
+              y,
+            }
+          }
+
           // 1. 새로운 좌표에 맞는 역할(Role) 계산
           const newRole = getRoleFromCoords(x, y, boardType)
 
@@ -175,6 +184,7 @@ export function TacticsEditorContainer({ mode, team, initialData, isReadOnly, on
           onPublicChange={setIsPublic}
           positions={positions}
           isReadOnly={isReadOnly}
+          isTeamMode={!!team} // 팀 모드인지 전달
         />
 
         {/* 캡처 대상 영역 (ID 부여) */}

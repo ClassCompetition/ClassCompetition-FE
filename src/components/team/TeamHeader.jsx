@@ -20,6 +20,7 @@ export function TeamHeader({
   isRegenerating,
   copyInviteCode,
   regenerateInviteCode,
+  onSettingsClick,
 }) {
   return (
     <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
@@ -79,7 +80,7 @@ export function TeamHeader({
               </div>
             </DialogContent>
           </Dialog>
-          <Button variant='outline' size='sm'>
+          <Button variant='outline' size='sm' onClick={onSettingsClick}>
             <Settings className='mr-2 h-4 w-4' />
             설정
           </Button>

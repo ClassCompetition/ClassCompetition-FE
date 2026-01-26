@@ -25,7 +25,11 @@ export function PredictionPanel({
       </CardHeader>
       <CardContent>
         {submitted ? (
-          <PredictionSuccess selectedTeam={selectedTeam} betAmount={betAmount} matchData={matchData} />
+          <PredictionSuccess
+            selectedTeam={selectedTeam}
+            betAmount={betAmount}
+            matchData={matchData}
+          />
         ) : (
           <PredictionForm
             matchData={matchData}

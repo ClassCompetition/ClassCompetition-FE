@@ -8,6 +8,7 @@ import Teams from './pages/Teams'
 import TeamCreate from './pages/TeamCreate'
 import TeamJoin from './pages/TeamJoin'
 import TeamDetail from './pages/TeamDetail'
+import TeamMatches from './pages/TeamMatches'
 import Tournaments from './pages/Tournaments'
 import TournamentCreate from './pages/TournamentCreate'
 import TournamentDetail from './pages/TournamentDetail'
@@ -56,6 +57,10 @@ const router = createBrowserRouter([
               {
                 path: ':id',
                 element: <TeamDetail />,
+              },
+              {
+                path: ':id/matches',
+                element: <TeamMatches />,
               },
             ],
           },
