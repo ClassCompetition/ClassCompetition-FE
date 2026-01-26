@@ -61,7 +61,13 @@ export function TacticsHub({
             >
               <div className='flex items-start justify-between mb-4'>
                 <div className='w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-2xl group-hover:bg-[#529DCB]/10 transition-colors'>
-                  {team.sport === 'soccer' ? '⚽' : team.sport === 'lol' ? '🎮' : '🏀'}
+                  {team.sportType === 'soccer'
+                    ? '⚽'
+                    : team.sportType === 'lol'
+                      ? '🎮'
+                      : team.sportType === 'futsal'
+                        ? '⚽'
+                        : '🏀'}
                 </div>
                 <div className='px-2 py-1 rounded bg-muted text-xs font-medium text-muted-foreground uppercase'>
                   {team.sport}
