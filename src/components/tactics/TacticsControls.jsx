@@ -123,9 +123,7 @@ export function TacticsControls({
         <div className='flex items-center justify-between'>
           <div className='space-y-0.5'>
             <Label>공개 설정</Label>
-            <p className='text-xs text-muted-foreground'>
-              {isPublic ? '팀원에게 공개' : '나만 보기'}
-            </p>
+            <p className='text-xs text-muted-foreground'>{isPublic ? '전체 공개' : '팀원 공개'}</p>
           </div>
           <Switch disabled={isReadOnly} checked={isPublic} onCheckedChange={onPublicChange} />
         </div>
@@ -135,12 +133,12 @@ export function TacticsControls({
             {isPublic ? (
               <>
                 <Unlock className='h-4 w-4 text-primary' />
-                <span className='text-foreground'>팀원에게 공개</span>
+                <span className='text-foreground'>전체 공개</span>
               </>
             ) : (
               <>
                 <Lock className='h-4 w-4 text-muted-foreground' />
-                <span className='text-foreground'>나만 보기</span>
+                <span className='text-foreground'>팀원 공개</span>
               </>
             )}
           </div>

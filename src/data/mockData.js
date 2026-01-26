@@ -402,7 +402,7 @@ export const MOCK_SAVED_TACTICS = [
     type: 'formation',
     name: '공격적인 4-3-3',
     boardType: 'soccer',
-    isPublic: true,
+    isPublic: false,
     positions: [
       { id: 'p1', x: 50, y: 90, role: 'GK', name: '조현우', color: 'bg-yellow-500' },
       { id: 'p2', x: 20, y: 70, role: 'DF', name: '김민재', color: 'bg-blue-600' },
@@ -438,7 +438,7 @@ export const MOCK_SAVED_TACTICS = [
     type: 'setpiece',
     name: '코너킥 세트피스',
     boardType: 'soccer',
-    isPublic: true,
+    isPublic: false,
     positions: [],
   },
   {
@@ -449,7 +449,7 @@ export const MOCK_SAVED_TACTICS = [
     type: 'strategy',
     name: '표준 2-1-2 라인 운영',
     boardType: 'lol',
-    isPublic: true,
+    isPublic: false,
     positions: [
       { id: 'l1', x: 20, y: 20, role: 'TOP', name: '정수아', color: 'bg-[#529DCB]' },
       { id: 'l2', x: 30, y: 40, role: 'JGL', name: '김철수', color: 'bg-[#71BF50]' },
@@ -466,7 +466,7 @@ export const MOCK_SAVED_TACTICS = [
     type: 'strategy',
     name: '바텀 올인 전략',
     boardType: 'lol',
-    isPublic: true, // 공개 상태여야 다른 사람이 볼 수 있음
+    isPublic: true, // 전체 공개 (Public)
     positions: [
       { id: 'l1', x: 20, y: 15, role: 'TOP', name: '정수아', color: 'bg-[#529DCB]' },
       { id: 'l2', x: 80, y: 85, role: 'JGL', name: '김철수', color: 'bg-[#71BF50]' }, // 정글이 바텀 근처
