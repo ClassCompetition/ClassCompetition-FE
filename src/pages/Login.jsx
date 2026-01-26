@@ -23,7 +23,7 @@ export default function Login() {
           <div className='flex h-10 w-10 items-center justify-center rounded-lg bg-primary'>
             <Trophy className='h-6 w-6 text-primary-foreground' />
           </div>
-          <span className='text-2xl font-bold text-foreground'>Team MatchUp</span>
+          <span className='text-2xl font-bold text-foreground'>매점빵</span>
         </Link>
 
         <Card className='border-border bg-card/80 backdrop-blur-sm'>
@@ -82,12 +82,6 @@ export default function Login() {
             </div>
           </CardContent>
         </Card>
-
-        <p className='mt-6 text-center text-sm text-muted-foreground'>
-          <Link to='/' className='text-primary hover:underline'>
-            홈으로 돌아가기
-          </Link>
-        </p>
       </div>
     </div>
   )

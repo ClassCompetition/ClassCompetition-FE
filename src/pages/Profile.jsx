@@ -178,45 +178,69 @@ export default function Profile() {
               <p className='text-sm text-muted-foreground'>{user.department}</p>
             </div>
 
-            {/* Edit Button */}
-            <Dialog open={isEditing} onOpenChange={setIsEditing}>
-              <DialogTrigger asChild>
-                <Button variant='outline' size='sm'>
-                  <Edit className='mr-2 h-4 w-4' />
-                  프로필 수정
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>프로필 수정</DialogTitle>
-                  <DialogDescription>프로필 정보를 수정하세요.</DialogDescription>
-                </DialogHeader>
-                <div className='space-y-4 py-4'>
-                  <div className='space-y-2'>
-                    <Label htmlFor='nickname'>닉네임</Label>
-                    <Input
-                      id='nickname'
-                      value={editForm.nickname}
-                      onChange={(e) => setEditForm({ ...editForm, nickname: e.target.value })}
-                    />
-                  </div>
-                  <div className='space-y-2'>
-                    <Label htmlFor='department'>소속</Label>
-                    <Input
-                      id='department'
-                      value={editForm.department}
-                      onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant='outline' onClick={() => setIsEditing(false)}>
-                    취소
+            <div className='flex flex-col gap-5'>
+              {/* Edit Button */}
+              <Dialog open={isEditing} onOpenChange={setIsEditing}>
+                <DialogTrigger asChild>
+                  <Button variant='outline' size='sm'>
+                    <Edit className='mr-2 h-4 w-4' />
+                    프로필 수정
                   </Button>
-                  <Button onClick={handleSaveProfile}>저장</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>프로필 수정</DialogTitle>
+                    <DialogDescription>프로필 정보를 수정하세요.</DialogDescription>
+                  </DialogHeader>
+                  <div className='space-y-4 py-4'>
+                    <div className='space-y-2'>
+                      <Label htmlFor='nickname'>닉네임</Label>
+                      <Input
+                        id='nickname'
+                        value={editForm.nickname}
+                        onChange={(e) => setEditForm({ ...editForm, nickname: e.target.value })}
+                      />
+                    </div>
+                    <div className='space-y-2'>
+                      <Label htmlFor='department'>소속</Label>
+                      <Input
+                        id='department'
+                        value={editForm.department}
+                        onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant='outline' onClick={() => setIsEditing(false)}>
+                      취소
+                    </Button>
+                    <Button onClick={handleSaveProfile}>저장</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+
+              {/* Logout Section */}
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant='destructive' className='w-full sm:w-auto'>
+                    <LogOut className='mr-2 h-4 w-4' />
+                    로그아웃
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>로그아웃 하시겠습니까?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      현재 세션에서 로그아웃됩니다. 다시 로그인하여 서비스를 이용하실 수 있습니다.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>취소</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleLogout}>로그아웃</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -238,19 +262,21 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
-        <Card className='border-border bg-card'>
-          <CardContent className='pt-6'>
-            <div className='flex items-center justify-between'>
-              <div>
-                <p className='text-sm text-muted-foreground'>소속 팀</p>
-                <p className='text-2xl font-bold text-foreground'>{userData.teams.length}개</p>
+        <Link to='/dashboard/teams' className='block'>
+          <Card className='border-border bg-card hover:bg-muted/50 transition-colors cursor-pointer'>
+            <CardContent className='pt-6'>
+              <div className='flex items-center justify-between'>
+                <div>
+                  <p className='text-sm text-muted-foreground'>소속 팀</p>
+                  <p className='text-2xl font-bold text-foreground'>{userData.teams.length}개</p>
+                </div>
+                <div className='flex h-10 w-10 items-center justify-center rounded-full bg-[#71BF50]/10'>
+                  <Users className='h-5 w-5 text-[#71BF50]' />
+                </div>
               </div>
-              <div className='flex h-10 w-10 items-center justify-center rounded-full bg-[#71BF50]/10'>
-                <Users className='h-5 w-5 text-[#71BF50]' />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
         <Card className='border-border bg-card'>
           <CardContent className='pt-6'>
             <div className='flex items-center justify-between'>
@@ -281,14 +307,23 @@ export default function Profile() {
 
       {/* Tabs */}
       <Tabs defaultValue='teams' className='space-y-6'>
-        <TabsList className='bg-muted my-2 gap-2 px-3 py-5 h-12'>
-          <TabsTrigger className='h-7' value='teams'>
+        <TabsList className='bg-muted my-2 gap-2 px-3 py-5 h-12 -mb-1'>
+          <TabsTrigger
+            className='h-7 bg-white border border-[#529DCB] ring-0 shadow-none data-[state=active]:bg-[#529DCB] data-[state=active]:text-white data-[state=active]:shadow-none'
+            value='teams'
+          >
             소속 팀
           </TabsTrigger>
-          <TabsTrigger className='h-7' value='history'>
+          <TabsTrigger
+            className='h-7 bg-white border border-[#529DCB] ring-0 shadow-none data-[state=active]:bg-[#529DCB] data-[state=active]:text-white data-[state=active]:shadow-none'
+            value='history'
+          >
             대회 기록
           </TabsTrigger>
-          <TabsTrigger className='h-7' value='predictions'>
+          <TabsTrigger
+            className='h-7 bg-white border border-[#529DCB] ring-0 shadow-none data-[state=active]:bg-[#529DCB] data-[state=active]:text-white data-[state=active]:shadow-none'
+            value='predictions'
+          >
             예측 기록
           </TabsTrigger>
         </TabsList>
@@ -408,36 +443,6 @@ export default function Profile() {
 
       {/* Sport Profiles Section */}
       <SportProfilesSection />
-
-      {/* Logout Section */}
-      <Card className='border-border bg-card'>
-        <CardHeader>
-          <CardTitle className='text-foreground'>계정 관리</CardTitle>
-          <CardDescription>계정 관련 설정을 관리합니다</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant='destructive' className='w-full sm:w-auto'>
-                <LogOut className='mr-2 h-4 w-4' />
-                로그아웃
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>로그아웃 하시겠습니까?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  현재 세션에서 로그아웃됩니다. 다시 로그인하여 서비스를 이용하실 수 있습니다.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={handleLogout}>로그아웃</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </CardContent>
-      </Card>
     </div>
   )
 }

@@ -105,7 +105,10 @@ export function TopHeader({ onMobileMenuClick, user }) {
       <div className='flex-1' />
 
       {/* 3. 유저 정보 (헤더 우측) */}
-      <div className='flex items-center gap-3'>
+      <Link
+        to='/dashboard/profile'
+        className='flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity'
+      >
         <span className='hidden text-sm font-medium text-foreground sm:inline-block'>
           {user?.name}
         </span>
@@ -115,7 +118,7 @@ export function TopHeader({ onMobileMenuClick, user }) {
             {user?.name?.[0] || 'U'}
           </AvatarFallback>
         </Avatar>
-      </div>
+      </Link>
     </header>
   )
 }
