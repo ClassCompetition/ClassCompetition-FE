@@ -50,10 +50,13 @@ export function UpcomingMatchesCard({ matches }) {
             </div>
 
             <div className='mb-3 h-2 overflow-hidden rounded-full bg-muted'>
-              <div className='h-full bg-primary transition-all' style={{ width: `${match.predictionA}%` }} />
+              <div
+                className='h-full bg-primary transition-all'
+                style={{ width: `${match.predictionA}%` }}
+              />
             </div>
 
-            <Link to={`/dashboard/tournaments/${match.id}`}>
+            <Link to={`/dashboard/predict`}>
               <Button variant='outline' size='sm' className='w-full bg-transparent'>
                 예측 참여하기
               </Button>
