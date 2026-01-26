@@ -7,7 +7,7 @@ import {
   Trophy,
   Users,
   Target,
-  LayoutDashboard,
+  // LayoutDashboard,
   Menu,
   User,
   X,
@@ -17,7 +17,7 @@ import {
 import { useUser } from '@/contexts/UserContext'
 
 const navigation = [
-  { name: '대시보드', href: '/dashboard', icon: LayoutDashboard },
+  // { name: '대시보드', href: '/dashboard', icon: LayoutDashboard },
   { name: '내 팀', href: '/dashboard/teams', icon: Users },
   { name: '대회', href: '/dashboard/tournaments', icon: Trophy },
   { name: '승부예측', href: '/dashboard/predict', icon: Vote },
