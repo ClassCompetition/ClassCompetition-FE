@@ -177,16 +177,22 @@ export default function TeamJoin() {
         to='/dashboard/teams'
         className='inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
       >
-        <ArrowLeft className='h-4 w-4' />
-        팀 목록으로
+        <ArrowLeft className='h-4 w-4' />팀 목록으로
       </Link>
 
       <div>
         <h1 className='text-2xl font-bold text-foreground sm:text-3xl'>팀 참가하기</h1>
-        <p className='mt-1 text-muted-foreground'>초대 코드를 입력하여 팀을 찾고 가입 신청하세요.</p>
+        <p className='mt-1 text-muted-foreground'>
+          초대 코드를 입력하여 팀을 찾고 가입 신청하세요.
+        </p>
       </div>
 
-      <InviteCodeInput inviteCode={inviteCode} setInviteCode={setInviteCode} isSearching={isSearching} onSearch={handleSearch} />
+      <InviteCodeInput
+        inviteCode={inviteCode}
+        setInviteCode={setInviteCode}
+        isSearching={isSearching}
+        onSearch={handleSearch}
+      />
 
       {searchResult && (
         <Card className='border-border bg-card'>
@@ -202,7 +208,10 @@ export default function TeamJoin() {
                     <p className='text-sm text-destructive'>팀 인원이 가득 찼습니다.</p>
                   </div>
                 ) : !showApplicationForm ? (
-                  <Button onClick={handleStartApplication} className='w-full bg-primary text-primary-foreground hover:bg-primary/90'>
+                  <Button
+                    onClick={handleStartApplication}
+                    className='w-full bg-primary text-primary-foreground hover:bg-primary/90'
+                  >
                     가입 신청서 작성하기
                   </Button>
                 ) : (

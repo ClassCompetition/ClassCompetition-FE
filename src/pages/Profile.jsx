@@ -1,9 +1,8 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -29,7 +28,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import {
   ArrowLeft,
-  Camera,
   Crown,
   Edit,
   Trophy,
@@ -76,17 +74,46 @@ const userData = {
     },
     { match: '건축 Bears vs 경영 Lions', prediction: '건축 Bears', result: '실패', points: '-50' },
   ],
+  characterImageUrl: null, // 사용자당 하나의 캐릭터 이미지
+  sportProfiles: {
+    lol: {
+      characterImageUrl: null,
+      tier: 'Emerald 2',
+      position: 'Jungle',
+      champions: 'Lee Sin, Viego, Elise',
+      introduction: '안녕하세요! 정글러입니다.',
+    },
+    soccer: {
+      characterImageUrl: null,
+      position: '공격수',
+      preferredFoot: 'Right',
+      introduction: '빠른 발을 이용한 침투가 주특기입니다.',
+    },
+    basketball: {
+      characterImageUrl: null,
+      position: '포인트가드',
+      height: '182',
+      introduction: '리딩과 패스 위주의 플레이를 선호합니다.',
+    },
+    futsal: {
+      characterImageUrl: null,
+      position: '픽소',
+      preferredFoot: 'Left',
+      introduction: '수비 조율과 빌드업에 자신 있습니다.',
+    },
+  },
 }
 
 export default function Profile() {
   const navigate = useNavigate()
-  const { user, updateUser, updateAvatar } = useUser()
-  const fileInputRef = useRef(null)
+  const { user, updateUser } = useUser()
   const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState({
     nickname: user.nickname,
     department: user.department,
   })
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [characterImageUrl, setCharacterImageUrl] = useState(userData.characterImageUrl || null)
 
   const predictionRate = Math.round((userData.correctPredictions / userData.totalPredictions) * 100)
 
@@ -100,31 +127,65 @@ export default function Profile() {
     navigate('/')
   }
 
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click()
-  }
+  // 캐릭터 이미지 업로드 함수
+  const handleImageUpload = async (file) => {
+    if (!file) return
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      // 파일 크기 체크 (5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        alert('파일 크기는 5MB 이하여야 합니다.')
-        return
-      }
+    // 파일 크기 체크 (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('파일 크기는 5MB 이하여야 합니다.')
+      return
+    }
 
-      // 이미지 파일 체크
-      if (!file.type.startsWith('image/')) {
-        alert('이미지 파일만 업로드 가능합니다.')
-        return
-      }
+    // 이미지 파일 체크
+    if (!file.type.startsWith('image/')) {
+      alert('이미지 파일만 업로드 가능합니다.')
+      return
+    }
 
-      // FileReader로 이미지를 Base64로 변환하여 로컬 스토리지에 저장
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        updateAvatar(reader.result)
-      }
-      reader.readAsDataURL(file)
+    setUploadingImage(true)
+
+    try {
+      // Step 1: 이미지 업로드
+      const formData = new FormData()
+      formData.append('image', file)
+
+      const uploadResponse = await fetch('/api/upload/image', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: formData,
+      })
+
+      if (!uploadResponse.ok) throw new Error('Upload failed')
+
+      const uploadData = await uploadResponse.json()
+      const imageUrl = uploadData.data.url
+
+      // Step 2: 프로필 업데이트
+      const profileResponse = await fetch('/api/users/profile', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify({
+          characterImageUrl: imageUrl,
+        }),
+      })
+
+      if (!profileResponse.ok) throw new Error('Profile update failed')
+
+      // Step 3: 로컬 상태 업데이트
+      setCharacterImageUrl(imageUrl)
+
+      alert('캐릭터 이미지가 업로드되었습니다!')
+    } catch (error) {
+      console.error('Upload failed:', error)
+      alert('업로드에 실패했습니다. 다시 시도해주세요.')
+    } finally {
+      setUploadingImage(false)
     }
   }
 
@@ -143,29 +204,6 @@ export default function Profile() {
       <Card className='border-border bg-card'>
         <CardContent className='pt-6'>
           <div className='flex flex-col items-center gap-6 sm:flex-row sm:items-start'>
-            {/* Avatar */}
-            <div className='relative'>
-              <Avatar className='h-24 w-24 border-4 border-primary/20'>
-                {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
-                <AvatarFallback className='bg-primary/10 text-2xl text-primary'>
-                  {user?.name?.[0] || 'U'}
-                </AvatarFallback>
-              </Avatar>
-              <input
-                ref={fileInputRef}
-                type='file'
-                accept='image/*'
-                className='hidden'
-                onChange={handleFileChange}
-              />
-              <button
-                onClick={handleAvatarClick}
-                className='absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105'
-              >
-                <Camera className='h-4 w-4' />
-              </button>
-            </div>
-
             {/* User Info */}
             <div className='flex-1 text-center sm:text-left'>
               <div className='flex flex-col items-center gap-2 sm:flex-row'>
@@ -442,7 +480,12 @@ export default function Profile() {
       </Tabs>
 
       {/* Sport Profiles Section */}
-      <SportProfilesSection />
+      <SportProfilesSection
+        characterImageUrl={characterImageUrl}
+        onImageUpload={handleImageUpload}
+        uploadingImage={uploadingImage}
+        sportProfiles={userData.sportProfiles}
+      />
     </div>
   )
 }

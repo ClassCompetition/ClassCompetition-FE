@@ -20,15 +20,51 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Users, Crown, MoreHorizontal, Shield, UserMinus } from 'lucide-react'
+import { Users, Crown, MoreHorizontal, Shield, UserMinus, Sparkles } from 'lucide-react'
+import { useState } from 'react'
 
 export function TeamMembersList({ members, isLeader, handleKickMember }) {
+  const [isAnimationDialogOpen, setIsAnimationDialogOpen] = useState(false)
+
+  const handlePurchaseAnimation = () => {
+    // TODO: 서버에 구매 요청
+    console.log('라인업 애니메이션 구매: 500P 차감')
+    setIsAnimationDialogOpen(false)
+    alert('라인업 애니메이션을 구매했습니다!')
+  }
+
   return (
     <Card className='border-border bg-card'>
       <CardHeader className='pb-3'>
-        <CardTitle className='flex items-center gap-2 text-base text-foreground'>
-          <Users className='h-5 w-5 text-primary' />
-          팀원 ({members.length})
+        <CardTitle className='flex items-center justify-between text-base text-foreground'>
+          <div className='flex items-center gap-2'>
+            <Users className='h-5 w-5 text-primary' />
+            팀원 ({members.length})
+          </div>
+          {/* // Todo: 라인업 애니메이션 연결 */}
+          <AlertDialog open={isAnimationDialogOpen} onOpenChange={setIsAnimationDialogOpen}>
+            <AlertDialogTrigger asChild>
+              <Button className='bg-primary text-primary-foreground' size='sm'>
+                <Sparkles className='mr-1 h-4 w-4' />
+                라인업 애니메이션
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>라인업 애니메이션 구매</AlertDialogTitle>
+                <AlertDialogDescription>
+                  라인업 애니메이션 구매 시 <span className='font-bold text-primary'>500P</span>가
+                  차감됩니다.
+                  <br />
+                  구매하시겠습니까?
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>취소</AlertDialogCancel>
+                <AlertDialogAction onClick={handlePurchaseAnimation}>구매하기</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </CardTitle>
       </CardHeader>
       <CardContent className='space-y-2'>
