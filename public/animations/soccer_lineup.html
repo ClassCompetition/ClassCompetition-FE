@@ -2,190 +2,483 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>Soccer Lineup (Full)</title>
+  <title>UCL Style Lineup Final</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Teko:wght@600&display=swap');
 
+    /* 1. 기본 배경 */
     body {
-      margin: 0; background: #0f172a; color: white; font-family: 'Teko', sans-serif;
-      overflow: hidden; display: flex; height: 100vh;
+      margin: 0;
+      /* 배경 이미지 */
+      background: url('background.png') no-repeat center center fixed; 
+      background-size: cover;
+      color: white;
+      font-family: 'Teko', sans-serif;
+      overflow: hidden;
+      display: flex;
+      height: 100vh;
     }
 
-    #player { position: absolute; top: -9999px; }
-    
+    /* 시작 화면 */
     #start-screen {
         position: absolute; top: 0; left: 0; width: 100%; height: 100%;
         background: rgba(0, 20, 60, 0.95); z-index: 9999;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
-        cursor: pointer; transition: opacity 0.5s;
+        transition: opacity 0.5s;
+        cursor: pointer;
     }
     #start-btn {
         padding: 15px 50px; font-size: 30px; letter-spacing: 2px;
         background: transparent; color: #fff; border: 2px solid #00ffff;
         cursor: pointer; font-family: 'Teko', sans-serif; transition: all 0.3s;
+        z-index: 10000; 
+        pointer-events: none; 
     }
-    #start-btn:hover { background: #00ffff; color: #000; box-shadow: 0 0 30px #00ffff; }
+    #start-screen:hover #start-btn {
+        background: #00ffff; color: #000; box-shadow: 0 0 30px #00ffff;
+    }
 
-    /* 레이아웃 */
-    .left-sidebar { width: 30%; height: 100%; background: rgba(0, 20, 60, 0.9); border-right: 2px solid rgba(0, 255, 255, 0.5); display: flex; flex-direction: column; justify-content: center; align-items: center; transition: transform 0.5s ease; z-index: 10; }
+    /* 레이아웃 스타일 */
+    .left-sidebar {
+      width: 30%; height: 100%; background: rgba(0, 20, 60, 0.8);
+      border-right: 2px solid rgba(0, 255, 255, 0.5);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      transition: transform 0.5s ease;
+    }
     .left-sidebar.hide { transform: translateX(-100%); }
-    
-    .team-logo { width: 150px; height: 150px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #000; font-size: 24px; margin-bottom: 20px; opacity: 0; transform: scale(0.5); transition: all 0.8s; }
-    .team-name { font-size: 60px; text-transform: uppercase; letter-spacing: 5px; opacity: 0; transform: translateY(20px); transition: all 0.8s 0.3s; }
-    
-    .main-stage { flex: 1; position: relative; background: radial-gradient(circle, #1a2a4a 0%, #000 100%); perspective: 1000px; overflow: hidden; }
-    .main-stage.hide { opacity: 0; transition: opacity 0.5s; }
 
-    .pitch-lines { position: absolute; top: 10%; left: 10%; width: 80%; height: 80%; border: 2px solid rgba(255,255,255,0.2); transform: rotateX(40deg) scale(1.2); opacity: 0; transition: opacity 1s; }
-    
-    .player-row { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
-    .s-card {
-        position: absolute; width: 180px; text-align: center;
-        opacity: 0; transform: translateY(50px) scale(0.8);
-        transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    .formation-title { font-size: 40px; color: #00ffff; margin-bottom: 20px; letter-spacing: 2px; }
+
+    .pitch-container {
+      width: 80%; aspect-ratio: 2 / 3; border: 2px solid rgba(100, 200, 255, 0.8);
+      position: relative; background: rgba(0, 0, 0, 0.2); border-radius: 5px;
     }
-    .s-card.show { opacity: 1; transform: translateY(0) scale(1); }
-    
-    .s-kit { width: 60px; height: 60px; background: #d40000; border-radius: 50%; margin: 0 auto 10px; box-shadow: 0 0 15px rgba(255,0,0,0.5); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; border: 2px solid white; }
-    .s-name { font-size: 24px; text-shadow: 0 2px 5px black; }
-    .s-pos { font-size: 18px; color: #aaa; }
+    .pitch-lines { position: absolute; top: 50%; width: 100%; height: 1px; background: rgba(100, 200, 255, 0.5); }
+    .pitch-circle {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 20%; padding-bottom: 20%; border: 1px solid rgba(100, 200, 255, 0.5); border-radius: 50%;
+    }
 
-    /* 최종 화면 (Phase 2) */
-    #final-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5; display: flex; opacity: 0; pointer-events: none; transition: opacity 1s; }
-    #final-screen.visible { opacity: 1; pointer-events: auto; }
+    .mini-marker {
+      width: 30px; height: 30px; background: rgba(0, 10, 30, 0.9); border: 1px solid #555;
+      color: #aaa; position: absolute; transform: translate(-50%, -50%);
+      display: flex; justify-content: center; align-items: center;
+      font-size: 18px; transition: all 0.4s ease;
+    }
+    .mini-marker.active {
+      background: #00ffff; color: black; border-color: white; box-shadow: 0 0 10px #00ffff; z-index: 10;
+    }
+
+    .stage-area {
+      width: 70%; height: 100%; display: flex; flex-direction: column;
+      justify-content: flex-start; align-items: center; padding-top: 50px;
+      transition: opacity 0.5s ease;
+    }
+    .stage-area.hide { opacity: 0; }
+
+    .team-name {
+      font-size: 60px; text-transform: uppercase; margin-bottom: 60px;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.5); letter-spacing: 5px;
+    }
+    .position-group-title { 
+        font-size: 40px; color: #00ffff; margin-bottom: 30px; 
+        text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        display: block; opacity: 0; transition: opacity 0.5s;
+    }
+    .position-group-title.show { opacity: 1; }
+
+    .players-row {
+      display: flex; justify-content: center; align-items: flex-end;
+      width: 100%; height: 450px; gap: 20px; padding: 0 50px; box-sizing: border-box;
+    }
+
+    .player-card {
+      display: flex; flex-direction: column; align-items: center;
+      width: 280px; max-width: 18vw; flex-shrink: 1; opacity: 0; transform: translateY(50px);
+      transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .player-card.appear { opacity: 1; transform: translateY(0); }
+
+    .player-img { width: 100%; height: auto; max-height: 350px; object-fit: contain; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5)); }
+    .name-bar {
+      width: 100%; background: #00ffff; color: black; font-size: 28px; text-align: center;
+      padding: 5px 0; margin-top: -10px; text-transform: uppercase; position: relative; z-index: 2;
+    }
+    .back-number-large { font-size: 1.2em; font-weight: bold; margin-right: 10px; }
+
+    .final-screen {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        display: none; background: rgba(0, 10, 40, 0.9);
+    }
+    .final-screen.show { display: flex; }
+
+    .subs-panel {
+        width: 30%; height: 100%; padding: 60px 40px; box-sizing: border-box;
+        border-right: 2px solid rgba(0, 255, 255, 0.3); animation: slideInLeft 1s ease;
+    }
+    .section-title {
+        color: #00ffff; font-size: 36px; margin-bottom: 20px;
+        border-bottom: 1px solid #00ffff; display: inline-block;
+    }
+    .subs-list { list-style: none; padding: 0; margin: 0 0 40px 0; }
+    .sub-item { font-size: 28px; margin-bottom: 10px; color: #ccc; display: flex; align-items: center; }
+    .sub-num { width: 40px; font-weight: bold; color: white; text-align: right; margin-right: 15px; }
+    .coach-box { margin-top: 50px; }
+    .coach-name { font-size: 40px; color: white; text-transform: uppercase; }
+
+    .full-pitch-panel {
+        width: 70%; height: 100%; position: relative; perspective: 1000px;
+        display: flex; justify-content: center; align-items: center; overflow: hidden; animation: fadeIn 2s ease;
+    }
     
-    .fs-sidebar { width: 25%; background: rgba(0,0,0,0.9); padding: 40px; box-sizing: border-box; display: flex; flex-direction: column; }
-    .fs-pitch { flex: 1; background: #2e7d32; position: relative; border-left: 5px solid white; overflow: hidden; }
+    .pitch-ground {
+        width: 70%; height: 80%; background: rgba(0, 100, 0, 0.3);
+        border: 2px solid rgba(255, 255, 255, 0.5); position: relative;
+        transform: rotateX(20deg) scale(0.9); box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
     
-    .pitch-center-line { position: absolute; top: 50%; left: 0; width: 100%; height: 2px; background: rgba(255,255,255,0.5); }
-    .pitch-center-circle { position: absolute; top: 50%; left: 50%; width: 100px; height: 100px; border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; transform: translate(-50%, -50%); }
-    
-    .jersey-icon { position: absolute; transform: translate(-50%, -50%); text-align: center; }
-    .jersey-num { width: 40px; height: 40px; background: white; color: black; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto; box-shadow: 0 5px 10px rgba(0,0,0,0.3); }
-    .jersey-name { margin-top: 5px; font-size: 16px; text-shadow: 0 1px 3px black; white-space: nowrap; }
+    .pitch-center-line { position: absolute; top: 50%; width: 100%; height: 2px; background: rgba(255,255,255,0.3); }
+    .pitch-center-circle {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 150px; height: 150px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%;
+    }
+
+    .jersey-icon {
+        position: absolute; width: 60px; height: 50px; background: #006400; 
+        border: 1px solid #fff; border-radius: 5px; transform: translate(-50%, -50%);
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    }
+    .jersey-icon::before {
+        content: ''; position: absolute; top: -5px; left: -10px; width: 80px; height: 15px;
+        background: #006400; z-index: -1; border-radius: 5px;
+    }
+    .jersey-num { font-size: 24px; font-weight: bold; color: #e9e543; line-height: 1; }
+    .jersey-name {
+        position: absolute; bottom: -25px; width: 120px; text-align: center;
+        font-size: 16px; color: white; text-shadow: 1px 1px 2px black;
+    }
+
+    @keyframes slideInLeft { from { transform: translateX(-50px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
 <body>
-    <div id="player"></div>
-    <div id="start-screen">
-        <h1 style="color:white; font-size: 50px; margin-bottom: 20px;">MATCHDAY LINEUP</h1>
-        <button id="start-btn">KICK OFF</button>
+
+  <audio id="bgm" src="soccer_bgm.mp3" preload="auto"></audio>
+
+  <div id="start-screen">
+      <h1 style="color:white; font-size: 50px; margin-bottom: 20px;">MATCHDAY LINEUP</h1>
+      <button id="start-btn">KICK OFF</button>
+  </div>
+
+  <div class="left-sidebar" id="sidebar">
+    <div class="formation-title" id="formation-text">FORMATION</div>
+    <div class="pitch-container" id="pitch-box">
+        <div class="pitch-lines"></div> <div class="pitch-circle"></div>
     </div>
+  </div>
 
-    <div class="left-sidebar" id="sidebar">
-        <div class="team-logo" id="team-logo">FC</div>
-        <div class="team-name" id="team-name-display">MY TEAM</div>
-    </div>
+  <div class="stage-area" id="main-stage">
+    <h1 class="team-name" id="team-name-text">LOADING...</h1>
+    <div class="position-group-title" id="pos-title">PLAYERS</div>
+    <div class="players-row" id="players-stage"></div>
+  </div>
 
-    <div class="main-stage" id="main-stage">
-        <div class="pitch-lines" id="pitch-lines"></div>
-        <div class="player-row" id="player-layer"></div>
-    </div>
+  <div class="final-screen" id="final-screen">
+      <div class="subs-panel">
+          <div class="section-title">SUBSTITUTES</div>
+          <ul class="subs-list" id="subs-list"></ul>
+          <div class="coach-box">
+              <div class="section-title">HEAD COACH</div>
+              <div class="coach-name" id="coach-name">COACH</div>
+          </div>
+      </div>
+      <div class="full-pitch-panel">
+          <div class="pitch-ground" id="full-pitch">
+              <div class="pitch-center-line"></div>
+              <div class="pitch-center-circle"></div>
+          </div>
+      </div>
+  </div>
 
-    <div id="final-screen">
-        <div class="fs-sidebar">
-            <h2 style="font-size: 40px; margin: 0 0 30px 0;">FULL SQUAD</h2>
-            <div style="color:#aaa; border-bottom:1px solid #555; padding-bottom:10px;">TACTICS</div>
-            <ul style="list-style:none; padding:0; margin-top:20px; font-size:20px;">
-                <li>ATTACK: POSSESSION</li>
-                <li>DEFENSE: PRESSING</li>
-            </ul>
-        </div>
-        <div class="fs-pitch" id="full-pitch"></div>
-    </div>
+<script>
+    // ================= [설정] =================
+    const API_BASE_URL = 'http://localhost:3000/api'; 
+    const SERVER_URL = 'http://localhost:3000';
 
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const teamName = urlParams.get('team') || 'MY TEAM';
-        const rawData = urlParams.get('data');
+    // URL 파라미터 읽기
+    const urlParams = new URLSearchParams(window.location.search);
+    const teamId = urlParams.get('teamId');
+    const rawData = urlParams.get('data');
+    const teamNameParam = urlParams.get('team');
 
-        document.getElementById('team-name-display').innerText = teamName;
+    const token = localStorage.getItem('token');
 
-        let playersData = [];
-        if (rawData) {
-            try { playersData = JSON.parse(decodeURIComponent(rawData)); } 
-            catch (e) { console.error(e); }
+    // 기본 데이터 구조
+    let teamData = {
+        teamName: "MY TEAM",
+        formation: "4-3-3",
+        coach: "MANAGER",
+        players: [],
+        substitutes: []
+    };
+
+    // ================= [데이터 로드 로직] =================
+    function getFullImageUrl(url) {
+        if (!url) return "";
+        if (url.startsWith('http')) return url; // 이미 전체 주소인 경우
+        // /uploads/... 로 시작하는 상대 경로인 경우 서버 주소와 합침
+        return `${SERVER_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+    }
+
+    async function loadData() {
+        if (teamId) {
+            console.log(`팀 ID(${teamId})로 DB 조회 시작...`);
+            await fetchFromDB(teamId);
+        } else if (rawData) {
+            console.log("주소창 데이터로 로드 중...");
+            loadFromURL();
+        } else {
+            console.warn("데이터 없음. 기본값 사용.");
+            teamData.players = Array(11).fill(0).map((_, i) => ({
+                name: `Player ${i+1}`, number: i+1, pos: "POS", x: 50, y: 50
+            }));
+            initMiniMap();
+        }
+    }
+
+    async function fetchFromDB(id) {
+        try {
+            // 1. ⭐️ [추가] 내 정보 먼저 가져오기 (내 사진을 찾기 위함)
+            let myImg = "";
+            let myName = "";
+            let myNickname = "";
+
+            const meRes = await fetch(`${API_BASE_URL}/auth/me`, { 
+                headers: { 'Authorization': `Bearer ${token}` } 
+            });
+            const meJson = await meRes.json();
+            if (meJson.success) {
+                const me = meJson.data;
+                // 백엔드 필드명(avatarUrl)에 맞춰 가져옴
+                myImg = getFullImageUrl(me.avatarUrl || me.characterImageUrl || me.characterImage);
+                myName = me.name;
+                myNickname = me.nickname;
+            }
+
+            // 2. 팀 정보 가져오기
+            const teamRes = await fetch(`${API_BASE_URL}/teams/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const teamJson = await teamRes.json();
+            if (!teamJson.success) throw new Error("팀 정보 로드 실패");
+            const team = teamJson.data;
+            teamData.teamName = team.name;
+            document.getElementById('team-name-text').innerText = team.name;
+
+            let tacticId = team.representativeTacticId || team.representativeTactic?.id;
+            if (!tacticId) { alert("대표 전술이 없습니다."); return; }
+
+            // 3. 전술 정보 가져오기
+            const tacticRes = await fetch(`${API_BASE_URL}/tactics/${tacticId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const tacticJson = await tacticRes.json();
+            const tactic = tacticJson.data;
+            teamData.formation = tactic.name;
+            document.getElementById('formation-text').innerText = tactic.name;
+
+            const positions = typeof tactic.positions === 'string' ? JSON.parse(tactic.positions) : tactic.positions;
+
+            if (Array.isArray(positions)) {
+                teamData.players = positions.map((p, idx) => {
+                    // ⭐️ [매칭 로그] 콘솔(F12)에서 이름이 왜 안 맞는지 확인할 수 있습니다.
+                    console.log(`매칭 확인: [보드상의 이름: ${p.name}] vs [내 이름: ${myName} / 내 닉네임: ${myNickname}]`);
+
+                    // 양쪽의 공백을 제거하고 비교
+                    const isMe = (
+                        (p.name && myName && p.name.trim() === myName.trim()) || 
+                        (p.name && myNickname && p.name.trim() === myNickname.trim())
+                    );
+                    
+                    if (isMe) console.log("✅ 매칭 성공! 내 사진을 표시합니다.");
+
+                    let playerImg = p.characterImageUrl || p.avatarUrl || (isMe ? myImg : "");
+                    playerImg = getFullImageUrl(playerImg);
+
+                    return {
+                        name: p.name || "Player",
+                        number: p.number || (idx + 1),
+                        pos: p.role || "POS",
+                        x: p.x || 50,
+                        y: p.y || 50,
+                        img: playerImg // 최종 결정된 이미지 주소
+                    };
+                });
+                teamData.players.sort((a, b) => b.y - a.y);
+            }
+            initMiniMap();
+        } catch (error) { console.error("Data fetch error:", error); }
+    }
+
+    function loadFromURL() {
+        try {
+            const parsedPlayers = JSON.parse(decodeURIComponent(rawData));
+            if (teamNameParam) {
+                teamData.teamName = teamNameParam;
+                document.getElementById('team-name-text').innerText = teamNameParam;
+            }
+            if (Array.isArray(parsedPlayers)) {
+                teamData.players = parsedPlayers.map((p, idx) => ({
+                    name: p.name || "Player",
+                    number: p.number || (idx + 1),
+                    pos: p.role || "POS",
+                    x: p.x || 50,
+                    y: p.y || 50,
+                    img: p.characterImageUrl || p.avatarUrl || ""
+                }));
+                teamData.players.sort((a, b) => b.y - a.y);
+            }
+            initMiniMap();
+        } catch (e) { console.error(e); }
+    }
+
+    const pitchBox = document.getElementById('pitch-box');
+    function initMiniMap() {
+        pitchBox.innerHTML = '<div class="pitch-lines"></div> <div class="pitch-circle"></div>';
+        teamData.players.forEach(p => {
+            const marker = document.createElement('div');
+            marker.className = 'mini-marker';
+            marker.innerText = p.number; 
+            marker.style.left = p.x + '%'; marker.style.top = p.y + '%';
+            marker.dataset.number = p.number; 
+            pitchBox.appendChild(marker);
+        });
+    }
+
+    // ================= [애니메이션 시퀀스] =================
+    const positionGroups = {
+        'GK': ['GK'],
+        'DF': ['DF', 'LB', 'RB', 'CB', 'LWB', 'RWB', 'SW'],
+        'MF': ['MF', 'CM', 'CDM', 'CAM', 'LM', 'RM', 'AM'],
+        'FW': ['FW', 'ST', 'CF', 'SS', 'LW', 'RW', 'LS', 'RS']
+    };
+    
+    const sequence = ['GK', 'DF', 'MF', 'FW'];
+    const sequenceTitles = { 'GK': 'GOALKEEPER', 'DF': 'DEFENDERS', 'MF': 'MIDFIELDERS', 'FW': 'FORWARDS' };
+    let currentStep = 0;
+
+    function getRoleGroup(role) {
+        if (!role) return 'MF'; 
+        const upperRole = role.toUpperCase();
+        for (const [group, roles] of Object.entries(positionGroups)) {
+            if (roles.includes(upperRole)) return group;
+        }
+        return 'MF'; 
+    }
+
+    document.getElementById('start-screen').addEventListener('click', () => {
+        const audio = document.getElementById('bgm');
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(error => { console.log("Audio failed:", error); });
         }
 
-        if (playersData.length === 0) {
-            playersData = Array(11).fill({ name: "Player", number: 0, role: "Pos", x: 50, y: 50 });
+        document.getElementById('start-screen').style.opacity = 0;
+        setTimeout(() => { 
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('sidebar').style.opacity = 1;
+            playNextSequence();
+        }, 500);
+    });
+
+    function playNextSequence() {
+        if (currentStep >= sequence.length) {
+            setTimeout(showFinalScreen, 2000);
+            return;
         }
 
-        // GK가 제일 먼저 나오도록 정렬 (y좌표가 큰 순서 = 화면 하단)
-        const sortedPlayers = [...playersData].sort((a,b) => b.y - a.y);
-
-        // 유튜브 API
-        var tag = document.createElement('script');
-        tag.src = "https://www.youtube.com/iframe_api";
-        var firstScriptTag = document.getElementsByTagName('script')[0];
-        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-        var player; var isPlayerReady = false;
-        function onYouTubeIframeAPIReady() {
-            player = new YT.Player('player', { height: '0', width: '0', videoId: 'L_wtTf798eI', events: { 'onReady': () => isPlayerReady = true } });
-        }
-
-        document.getElementById('start-btn').addEventListener('click', () => {
-            if (isPlayerReady) { player.setVolume(60); player.playVideo(); }
-            document.getElementById('start-screen').style.opacity = 0;
-            setTimeout(() => { 
-                document.getElementById('start-screen').style.display = 'none';
-                initSidebar(); 
-            }, 500);
+        const currentGroup = sequence[currentStep];
+        const titleText = sequenceTitles[currentGroup];
+        
+        // 1. 현재 그룹 선수들 찾기
+        let targetPlayers = teamData.players.filter(p => {
+            return getRoleGroup(p.pos) === currentGroup;
         });
 
-        function initSidebar() {
-            document.querySelector('.team-logo').style.opacity = 1;
-            document.querySelector('.team-logo').style.transform = 'scale(1)';
-            document.querySelector('.team-name').style.opacity = 1;
-            document.querySelector('.team-name').style.transform = 'translateY(0)';
-            document.getElementById('pitch-lines').style.opacity = 1;
+        // ⭐️ [핵심 수정] 2. 왼쪽(x값 작음) -> 오른쪽(x값 큼) 순서로 정렬
+        targetPlayers.sort((a, b) => a.x - b.x);
 
-            setTimeout(showPlayers, 1500);
+        if (targetPlayers.length === 0) {
+            currentStep++;
+            playNextSequence();
+            return;
         }
 
-        function showPlayers() {
-            const layer = document.getElementById('player-layer');
+        const stage = document.getElementById('players-stage');
+        const posTitle = document.getElementById('pos-title');
+        
+        stage.innerHTML = ''; 
+        posTitle.style.opacity = 0; 
+        
+        setTimeout(() => {
+            posTitle.innerText = titleText;
+            posTitle.style.opacity = 1;
+            
+            document.querySelectorAll('.mini-marker').forEach(m => m.classList.remove('active'));
+            
+            targetPlayers.forEach((p, i) => {
+                const marker = document.querySelector(`.mini-marker[data-number="${p.number}"]`);
+                if (marker) marker.classList.add('active');
 
-            sortedPlayers.forEach((p, i) => {
                 const card = document.createElement('div');
-                card.className = 's-card';
-                card.style.left = `calc(${p.x}% - 90px)`;
-                card.style.top = `calc(${p.y}% - 50px)`;
+                card.className = 'player-card';
+                const fallbackImg = `https://placehold.co/280x350/091428/ffffff?text=${p.pos}`;
+                const imgUrl = p.img || fallbackImg;
                 
                 card.innerHTML = `
-                    <div class="s-kit">${i + 1}</div>
-                    <div class="s-name">${p.name}</div>
-                    <div class="s-pos">${p.role}</div>
+                    <img src="${imgUrl}" class="player-img" onerror="this.src='${fallbackImg}'">
+                    <div class="name-bar"><span class="back-number-large">${p.number}</span> ${p.name}</div>
                 `;
-                layer.appendChild(card);
+                stage.appendChild(card);
 
-                setTimeout(() => { card.classList.add('show'); }, i * 600);
+                // 동시에 등장 (시간차 없음)
+                setTimeout(() => { card.classList.add('appear'); }, 100);
             });
 
-            // 모든 선수가 다 나오고 2초 뒤 최종 화면으로
-            setTimeout(showFinalScreen, (sortedPlayers.length * 600) + 2000);
-        }
+            currentStep++;
+            setTimeout(playNextSequence, 4000);
 
-        function showFinalScreen() {
-            document.getElementById('sidebar').classList.add('hide');
-            document.getElementById('main-stage').classList.add('hide');
+        }, 500);
+    }
 
-            const fullPitch = document.getElementById('full-pitch');
-            fullPitch.innerHTML = '<div class="pitch-center-line"></div><div class="pitch-center-circle"></div>';
-            
-            // 전술판에 유니폼 아이콘 배치 (데이터 연동)
-            playersData.forEach((p, i) => {
-                const jersey = document.createElement('div');
-                jersey.className = 'jersey-icon';
-                jersey.style.left = p.x + '%';
-                jersey.style.top = p.y + '%';
-                jersey.innerHTML = `<div class="jersey-num">${i+1}</div><div class="jersey-name">${p.name}</div>`;
-                fullPitch.appendChild(jersey);
-            });
+    function showFinalScreen() {
+        document.getElementById('sidebar').classList.add('hide');
+        document.getElementById('main-stage').classList.add('hide');
 
-            const finalScreen = document.getElementById('final-screen');
-            finalScreen.classList.add('visible');
-        }
-    </script>
+        const fullPitch = document.getElementById('full-pitch');
+        fullPitch.innerHTML = '<div class="pitch-center-line"></div><div class="pitch-center-circle"></div>';
+        
+        teamData.players.forEach((p, i) => {
+            const jersey = document.createElement('div');
+            jersey.className = 'jersey-icon';
+            jersey.style.left = p.x + '%';
+            jersey.style.top = p.y + '%';
+            jersey.innerHTML = `<div class="jersey-num">${p.number}</div><div class="jersey-name">${p.name}</div>`;
+            fullPitch.appendChild(jersey);
+        });
+
+        const subsList = document.getElementById('subs-list');
+        subsList.innerHTML = '';
+        teamData.substitutes.forEach(sub => {
+            const li = document.createElement('li');
+            li.className = 'sub-item';
+            li.innerHTML = `<span class="sub-num">${sub.number}</span> ${sub.name}`;
+            subsList.appendChild(li);
+        });
+        
+        document.getElementById('coach-name').innerText = teamData.coach;
+        document.getElementById('final-screen').classList.add('show');
+    }
+
+    loadData();
+  </script>
 </body>
 </html>

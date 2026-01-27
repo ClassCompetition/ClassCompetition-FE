@@ -22,7 +22,7 @@ export default function Dashboard() {
         setLoading(true)
 
         // Fetch ongoing tournaments
-        const tourRes = await tournamentService.getAllTournaments({ status: 'ONGOING' })
+        const tourRes = await tournamentService.getTournaments({ status: 'ONGOING' })
         setTournaments(tourRes.data.data || [])
 
         // Fetch user predictions

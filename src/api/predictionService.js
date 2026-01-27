@@ -23,6 +23,12 @@ export const predictionService = {
     return apiClient.get('/predictions/my', { params })
   },
 
+  getUserPredictions: (userId) => {
+    // 백엔드 API 설계에 따라 '/predictions/user/${userId}' 등으로 바뀔 수 있습니다.
+    // 현재는 내 정보를 보는 것이므로 getMyPredictions와 동일하게 작동하도록 설정합니다.
+    return apiClient.get('/predictions/my') 
+  },
+  
   /**
    * 예측 상세 조회
    * @param {string|number} id - 예측 ID

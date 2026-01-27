@@ -2,201 +2,503 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>Basketball Lineup (Full)</title>
+  <title>Basketball Starting 5 & Tactics</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&display=swap');
 
-    /* 공통 */
-    body { margin: 0; height: 100vh; overflow: hidden; background-color: #111; font-family: 'Teko', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
-    
-    #player { position: absolute; top: -9999px; left: -9999px; }
-
-    /* 시작 화면 */
-    #start-screen {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-        background: rgba(0, 0, 0, 0.85); z-index: 9999;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        cursor: pointer; transition: opacity 0.5s;
+    /* ================= [공통 스타일] ================= */
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #111;
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      font-family: 'Teko', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
     }
-    #start-btn {
-        padding: 15px 40px; font-size: 40px; font-weight: bold; color: #111;
-        background: #F3CC4F; border: none; border-radius: 5px; cursor: pointer;
-        font-family: 'Teko', sans-serif; text-transform: uppercase;
-        box-shadow: 0 0 20px rgba(243, 204, 79, 0.6); animation: pulse 1.5s infinite;
-    }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
-    /* 오버레이 */
-    .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: -1; transition: background 1s; }
-    .fade-out { opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+    .overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.4); z-index: -1;
+      transition: background 1s;
+    }
+
+    .fade-out { opacity: 0; pointer-events: none; }
     .hidden { display: none !important; }
 
-    /* === PHASE 1: 카드 등장 === */
-    #phase1-container { width: 100%; height: 100%; position: relative; perspective: 1000px; display: flex; justify-content: center; align-items: center; }
-    
-    .player-card { 
-        position: absolute; width: 220px; height: 350px; 
-        background: linear-gradient(135deg, #1a1a1a, #2a2a2a); 
-        border: 2px solid #333; border-radius: 10px; 
-        box-shadow: 0 10px 30px rgba(0,0,0,0.8); 
-        display: flex; flex-direction: column; align-items: center; 
-        opacity: 0; transform: translateZ(-500px) rotateY(90deg); 
-        transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+    /* ⭐️ 시작 화면 (새로 추가됨) */
+    #start-screen {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.95); z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        transition: opacity 0.5s;
+        cursor: pointer;
     }
-    .player-card.appear { opacity: 1; transform: translateZ(0) rotateY(0); }
-    
-    .card-photo { width: 100%; height: 65%; background-color: #000; border-bottom: 2px solid #F3CC4F; overflow: hidden; }
-    .card-photo img { width: 100%; height: 100%; object-fit: cover; }
-    .card-info { width: 100%; height: 35%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; }
-    .p-pos { font-size: 32px; font-weight: bold; color: #F3CC4F; line-height: 1; }
-    .p-name { font-size: 24px; text-transform: uppercase; letter-spacing: 1px; }
+    #start-btn {
+        padding: 15px 50px; font-size: 40px; font-weight: bold;
+        background: #ff6b00; color: #000; border: none; border-radius: 5px;
+        cursor: pointer; font-family: 'Teko', sans-serif; text-transform: uppercase;
+        box-shadow: 0 0 20px rgba(255, 107, 0, 0.6);
+        transition: all 0.3s;
+        pointer-events: none; /* 클릭 이벤트를 부모에게 위임 */
+    }
+    #start-screen:hover #start-btn {
+        transform: scale(1.05); box-shadow: 0 0 40px rgba(255, 107, 0, 0.8);
+    }
 
-    /* === PHASE 2: 전술판 === */
-    #tactical-view { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1s; }
-    .court-board { width: 800px; height: 500px; background-color: #D46934; position: relative; border: 5px solid white; box-shadow: 0 0 50px rgba(0,0,0,0.7); overflow: hidden; border-radius: 10px; }
+    /* ================= [PHASE 1: 스타팅 라인업] ================= */
+    #phase1-container {
+        width: 100%; height: 100%;
+        display: flex; flex-direction: column; align-items: center;
+        transition: opacity 1s ease-in-out;
+    }
+
+    .header-area {
+      text-align: center; margin-top: 2vh; margin-bottom: 1vh; z-index: 10;
+    }
+    .team-title {
+      font-size: 6vw; font-weight: 700; color: #fff; margin: 0; line-height: 1;
+      text-transform: uppercase;
+      text-shadow: 0 0 20px rgba(0,0,0,0.8), 0 0 10px #ff6b00; letter-spacing: 2px;
+    }
+    .sub-title {
+      font-size: 2vw; color: #ff6b00; margin: 0; font-weight: 400;
+      letter-spacing: 10px; text-transform: uppercase; background: rgba(0,0,0,0.6);
+      display: inline-block; padding: 2px 20px; border-radius: 5px;
+    }
+
+    .players-container {
+      display: flex; justify-content: center; align-items: flex-end;
+      width: 95%; height: 70vh; gap: 15px; box-sizing: border-box; padding-bottom: 3vh;
+    }
+
+    .player-card {
+      position: relative; width: 19%; max-width: 300px; height: 100%;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      opacity: 0; transform: translateY(100px) scale(0.95);
+      transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .player-card.appear { opacity: 1; transform: translateY(0) scale(1); }
+
+    .position-badge {
+      position: absolute; top: 10%; left: 0;
+      background: #ff6b00; color: #000; font-weight: 700; font-size: 1.8rem;
+      padding: 2px 12px; z-index: 5; box-shadow: 3px 3px 5px rgba(0,0,0,0.5);
+      clip-path: polygon(0 0, 100% 0, 85% 100%, 0% 100%);
+    }
+
+    .photo-box {
+      width: 100%; height: 85%; display: flex; align-items: flex-end;
+      overflow: visible; z-index: 1;
+    }
+    .player-img {
+      width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
+      filter: drop-shadow(0 0 15px rgba(0,0,0,0.8));
+    }
+
+    .info-bar {
+      height: 60px; background: #1a1a1a; border-top: 4px solid #ff6b00;
+      display: flex; align-items: stretch; z-index: 10;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+    }
+    .number-box {
+      width: 60px; background: #ff6b00; color: #111; font-size: 2.5rem;
+      font-weight: 700; display: flex; justify-content: center; align-items: center; flex-shrink: 0;
+    }
+    .name-box {
+      flex-grow: 1; display: flex; justify-content: center; align-items: center;
+      padding: 0 10px; overflow: hidden;
+    }
+    .name-text {
+      color: white; font-size: 2.2rem; font-weight: 600;
+      white-space: nowrap; text-transform: uppercase;
+    }
+
+    /* ================= [PHASE 2: 전술판 스타일] ================= */
+    #tactical-view {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        display: flex; padding: 4vh 4vw; box-sizing: border-box;
+        opacity: 0; transition: opacity 1s ease-in-out;
+        z-index: 20;
+    }
+    #tactical-view.active { opacity: 1; }
+
+    /* 왼쪽 사이드바 (후보/감독) */
+    .sidebar {
+        width: 30%; height: 100%;
+        background: #000;
+        border: 3px solid #ff6b00;
+        border-radius: 10px;
+        display: flex; flex-direction: column;
+        padding: 30px; box-sizing: border-box;
+        color: white; margin-right: 30px;
+    }
+
+    .sidebar-section { margin-bottom: 40px; }
+    .section-title {
+        color: #ff6b00; font-size: 3rem; font-weight: 700;
+        border-bottom: 2px solid #ff6b00; margin-bottom: 15px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
     
-    .court-lines svg { width: 100%; height: 100%; opacity: 0.6; }
-    
-    .marker { position: absolute; width: 50px; height: 50px; transform: translate(-50%, -50%) scale(0); transition: transform 0.5s ease-out; display: flex; flex-direction: column; align-items: center; }
-    .marker.show { transform: translate(-50%, -50%) scale(1); }
-    
-    .marker-pos-circle { width: 40px; height: 40px; background: #F3CC4F; border: 3px solid #fff; border-radius: 50%; color: #000; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 2; }
-    .marker-name-tag { margin-top: 5px; background: rgba(0,0,0,0.8); color: white; padding: 2px 8px; border-radius: 4px; font-size: 16px; white-space: nowrap; opacity: 0; transform: translateY(-10px); transition: all 0.3s 0.3s; }
-    .marker.show .marker-name-tag { opacity: 1; transform: translateY(0); }
+    .list-item {
+        font-size: 2rem; margin-bottom: 12px; display: flex; align-items: center;
+        color: #fff;
+    }
+    .list-num { width: 50px; color: #aaa; font-weight: 600; text-align: left; }
+    .coach-name { font-size: 2.5rem; font-weight: 600; color: #fff; text-transform: uppercase;}
+
+    /* 오른쪽 코트 영역 */
+    .court-container {
+        flex-grow: 1; height: 100%;
+        position: relative;
+        border: 4px solid #fff;
+        border-radius: 10px;
+        background: #cbb694; /* 우드 톤 */
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    }
+
+    /* 코트 라인 (CSS Drawing) */
+    .court-lines {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none;
+    }
+    .line-half {
+        position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+        background: rgba(255,255,255,0.6);
+    }
+    .line-center-circle {
+        position: absolute; top: 0; left: 50%; width: 140px; height: 140px;
+        border: 3px solid rgba(255,255,255,0.6); border-radius: 50%;
+        transform: translate(-50%, -50%);
+    }
+    .line-3pt {
+        position: absolute; bottom: 0; left: 50%; width: 90%; height: 75%;
+        border: 3px solid rgba(255,255,255,0.6); border-bottom: none;
+        border-radius: 50% 50% 0 0 / 40% 40% 0 0; transform: translateX(-50%);
+    }
+    .line-paint {
+        position: absolute; bottom: 0; left: 50%; width: 30%; height: 45%;
+        border: 3px solid rgba(255,255,255,0.6); border-bottom: none;
+        background: rgba(200, 150, 100, 0.2); transform: translateX(-50%);
+    }
+
+    /* 선수 마커 */
+    .court-marker {
+        position: absolute;
+        display: flex; flex-direction: column; align-items: center;
+        transform: translate(-50%, -50%);
+        z-index: 10;
+        transition: all 0.5s ease;
+    }
+    .marker-pos-circle {
+        width: 55px; height: 55px;
+        background: #ff6b00; border: 3px solid #111;
+        border-radius: 50%;
+        display: flex; justify-content: center; align-items: center;
+        color: #111; font-size: 1.6rem; font-weight: 700;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        position: relative; z-index: 2;
+    }
+    .marker-name-tag {
+        background: #000; color: #fff; padding: 4px 15px;
+        border-radius: 20px; font-size: 1.4rem; font-weight: 600;
+        margin-top: -12px; z-index: 3; white-space: nowrap;
+        border: 2px solid #ff6b00; text-transform: uppercase;
+        box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+    }
+
   </style>
 </head>
 <body>
 
-    <div id="player"></div>
+  <audio id="bgm" src="basketball_bgm.mp3" preload="auto"></audio>
 
-    <div id="start-screen">
-        <h1 style="color:white; font-size: 60px; margin-bottom: 20px;">STARTING LINEUP</h1>
-        <button id="start-btn">TIP OFF</button>
-    </div>
+  <div id="start-screen">
+      <h1 style="color: #ff6b00; font-size: 60px; margin-bottom: 20px; text-transform: uppercase;">GAME TIME</h1>
+      <button id="start-btn">TIP OFF</button>
+  </div>
 
-    <div class="overlay" id="bg-overlay"></div>
+  <div class="overlay" id="bg-overlay"></div>
 
-    <div id="phase1-container"></div>
+  <div id="phase1-container">
+      <div class="header-area">
+        <h1 class="team-title" id="team-name">LOADING...</h1>
+        <h2 class="sub-title">STARTING FIVE</h2>
+      </div>
+      <div class="players-container" id="stage"></div>
+  </div>
 
-    <div id="tactical-view" class="hidden">
-        <div class="court-board">
-            <div class="court-lines">
-                <svg viewBox="0 0 100 60" preserveAspectRatio="none">
-                    <line x1="50" y1="0" x2="50" y2="60" stroke="white" stroke-width="0.5" />
-                    <circle cx="50" cy="30" r="8" stroke="white" stroke-width="0.5" fill="none" />
-                    <path d="M0,15 L0,45 L15,45 L15,15 Z" stroke="white" stroke-width="0.5" fill="none" />
-                    <path d="M100,15 L100,45 L85,45 L85,15 Z" stroke="white" stroke-width="0.5" fill="none" />
-                    <path d="M0,5 Q30,30 0,55" stroke="white" stroke-width="0.5" fill="none" />
-                    <path d="M100,5 Q70,30 100,55" stroke="white" stroke-width="0.5" fill="none" />
-                </svg>
-            </div>
-            <div id="markers-layer"></div>
-        </div>
-        <h1 style="color: white; margin-top: 20px; font-size: 40px; letter-spacing: 2px;">TACTICAL SETUP</h1>
-    </div>
+  <div id="tactical-view" class="hidden">
+      <div class="sidebar">
+          <div class="sidebar-section">
+              <div class="section-title">BENCH / SUBS</div>
+              <div id="bench-list"></div>
+          </div>
+          <div class="sidebar-section">
+              <div class="section-title">HEAD COACH</div>
+              <div class="coach-name" id="coach-name"></div>
+          </div>
+      </div>
 
-    <script>
-        // 1. URL 데이터 파싱
-        const urlParams = new URLSearchParams(window.location.search);
-        const rawData = urlParams.get('data');
-        let playersData = [];
-        
-        if (rawData) {
-            try { playersData = JSON.parse(decodeURIComponent(rawData)); } 
-            catch (e) { console.error(e); }
+      <div class="court-container">
+          <div class="court-lines">
+              <div class="line-half"></div>
+              <div class="line-center-circle"></div>
+              <div class="line-3pt"></div>
+              <div class="line-paint"></div>
+              <div style="position: absolute; bottom: 45%; left: 50%; width: 30%; height: 0; transform: translateX(-50%);">
+                   <div style="position:absolute; bottom:0; left:0; width:100%; padding-bottom:50%; border:3px solid rgba(255,255,255,0.6); border-top:none; border-radius:0 0 100px 100px;"></div>
+                   <div style="position:absolute; bottom:0; left:0; width:100%; padding-bottom:50%; border:3px dashed rgba(255,255,255,0.6); border-bottom:none; border-radius:100px 100px 0 0; transform: translateY(-100%);"></div>
+               </div>
+          </div>
+          <div id="court-markers-layer"></div>
+      </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 데이터 및 API 설정
+    // ==========================================
+    const API_BASE_URL = 'http://localhost:3000/api'; 
+    const urlParams = new URLSearchParams(window.location.search);
+    const teamId = urlParams.get('teamId');
+    const rawData = urlParams.get('data');
+    const teamNameParam = urlParams.get('team');
+    const token = localStorage.getItem('token');
+
+    // 랜덤 배경
+    const backgrounds = [
+        'https://m.media-amazon.com/images/I/61nRAGCe+sL._AC_UF1000,1000_QL80_.jpg',
+        'https://t3.ftcdn.net/jpg/09/53/84/80/360_F_953848032_mVRfud6L0R5merSfZELujzNWDrBJrRCw.jpg'
+    ];
+
+    // 기본 데이터 구조
+    let teamData = {
+        teamName: "MY TEAM",
+        coach: "",
+        players: [],
+        substitutes: []
+    };
+
+    // ==========================================
+    // 2. 데이터 로드 (API & URL 하이브리드)
+    // ==========================================
+    async function loadData() {
+        setRandomBackground();
+
+        if (teamId) {
+            console.log(`팀 ID(${teamId})로 DB 조회...`);
+            await fetchFromDB(teamId);
+        } else if (rawData) {
+            console.log("URL 데이터 로드...");
+            loadFromURL();
+        } else {
+            console.warn("데이터 없음. 기본값 사용.");
+            teamData.players = Array(5).fill(0).map((_, i) => ({
+                pos: `P${i+1}`, number: i+1, name: `PLAYER ${i+1}`, 
+                img: `https://via.placeholder.com/300x400?text=P${i+1}`,
+                coord: { top: '50%', left: `${20 + i*15}%` }
+            }));
+            renderAll();
         }
+    }
 
-        // 데이터 없으면 기본값
-        if (playersData.length === 0) {
-            playersData = Array(5).fill({ role: "P", name: "Player", x: 50, y: 50 });
+    async function fetchFromDB(id) {
+        try {
+            // 1. 팀 정보
+            const teamRes = await fetch(`${API_BASE_URL}/teams/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const teamJson = await teamRes.json();
+            if (!teamJson.success) throw new Error("팀 정보 로드 실패");
+            
+            teamData.teamName = teamJson.data.name;
+
+            // 2. 대표 전술
+            let tacticId = teamJson.data.representativeTacticId;
+            if (teamJson.data.representativeTactic?.id) tacticId = teamJson.data.representativeTactic.id;
+            
+            if (!tacticId) { alert("대표 전술이 설정되지 않았습니다."); return; }
+
+            const tacticRes = await fetch(`${API_BASE_URL}/tactics/${tacticId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const tacticJson = await tacticRes.json();
+            if (!tacticJson.success) throw new Error("전술 로드 실패");
+
+            // 3. 포지션 데이터 파싱
+            const positions = typeof tacticJson.data.positions === 'string' 
+                              ? JSON.parse(tacticJson.data.positions) 
+                              : tacticJson.data.positions;
+
+            if (Array.isArray(positions)) {
+                // 선발 5명 (좌표값 매핑)
+                teamData.players = positions.slice(0, 5).map((p, idx) => ({
+                    pos: p.role || "POS",
+                    number: p.number || (idx + 1),
+                    name: p.name || "PLAYER",
+                    // DB 좌표(0-100)를 CSS %로 변환
+                    coord: { left: (p.x || 50) + '%', top: (p.y || 50) + '%' },
+                    img: `https://via.placeholder.com/300x400/111/fff?text=${p.role || 'POS'}`
+                }));
+                // 정렬 (가드 -> 센터 순, 필요 시 로직 추가)
+            }
+            
+            renderAll();
+
+        } catch (error) {
+            console.error(error);
+            alert("데이터 로드 실패: " + error.message);
         }
+    }
 
-        // 2. 유튜브 API
-        var tag = document.createElement('script');
-        tag.src = "https://www.youtube.com/iframe_api";
-        var firstScriptTag = document.getElementsByTagName('script')[0];
-        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-        var player; var isPlayerReady = false;
-        function onYouTubeIframeAPIReady() {
-            player = new YT.Player('player', { height: '0', width: '0', videoId: 'TRWJb9PjFk0', events: { 'onReady': () => isPlayerReady = true } });
+    function loadFromURL() {
+        try {
+            const parsedPlayers = JSON.parse(decodeURIComponent(rawData));
+            if (teamNameParam) teamData.teamName = teamNameParam;
+            
+            if (Array.isArray(parsedPlayers)) {
+                teamData.players = parsedPlayers.slice(0, 5).map((p, idx) => ({
+                    pos: p.role || "POS",
+                    number: p.number || (idx + 1),
+                    name: p.name || "PLAYER",
+                    coord: { left: (p.x || 50) + '%', top: (p.y || 50) + '%' },
+                    img: `https://via.placeholder.com/300x400/111/fff?text=${p.role || 'POS'}`
+                }));
+            }
+            renderAll();
+        } catch (e) { console.error(e); }
+    }
+
+    // ==========================================
+    // 3. 렌더링 및 UI 업데이트
+    // ==========================================
+    function setRandomBackground() {
+        const randomIndex = Math.floor(Math.random() * backgrounds.length);
+        document.body.style.backgroundImage = `url('${backgrounds[randomIndex]}')`;
+    }
+
+    function fitText(element) {
+        const parent = element.parentElement;
+        let fontSize = 2.2; 
+        while (element.scrollWidth > parent.clientWidth && fontSize > 0.5) {
+            fontSize -= 0.1;
+            element.style.fontSize = `${fontSize}rem`;
         }
+    }
 
-        // 3. 요소 생성
-        const phase1Container = document.getElementById('phase1-container');
-        const tacticalView = document.getElementById('tactical-view');
-        const overlay = document.getElementById('bg-overlay');
-        const markersLayer = document.getElementById('markers-layer');
+    function renderAll() {
+        // 제목
+        document.getElementById('team-name').innerText = teamData.teamName;
+        document.getElementById('coach-name').innerText = teamData.coach;
 
-        playersData.forEach((p, i) => {
-            // [Phase 1] 카드
+        // Phase 1: 카드
+        const stage = document.getElementById('stage');
+        stage.innerHTML = '';
+        teamData.players.forEach((p) => {
             const card = document.createElement('div');
             card.className = 'player-card';
-            card.style.left = (15 + i * 16) + '%'; 
-            
             card.innerHTML = `
-                <div class="card-photo"><img src="https://via.placeholder.com/200x300/333/fff?text=${p.role}"></div>
-                <div class="card-info">
-                    <div class="p-pos">${p.role}</div>
-                    <div class="p-name">${p.name}</div>
+                <div class="position-badge">${p.pos}</div>
+                <div class="photo-box"><img src="${p.img}" class="player-img"></div>
+                <div class="info-bar">
+                    <div class="number-box">${p.number}</div>
+                    <div class="name-box"><span class="name-text">${p.name}</span></div>
                 </div>
             `;
-            phase1Container.appendChild(card);
+            stage.appendChild(card);
+        });
+        setTimeout(() => { document.querySelectorAll('.name-text').forEach(el => fitText(el)); }, 50);
 
-            // [Phase 2] 마커 (데이터 연동)
+        // Phase 2: 벤치 멤버 (임시 데이터 채우기)
+        const benchList = document.getElementById('bench-list');
+        benchList.innerHTML = '';
+    
+        const subs = teamData.substitutes;
+        subs.forEach(sub => {
+            benchList.innerHTML += `
+                <div class="list-item"><span class="list-num">${sub.number}</span><span>${sub.name}</span></div>`;
+        });
+
+        // Phase 2: 코트 마커
+        const markersLayer = document.getElementById('court-markers-layer');
+        markersLayer.innerHTML = '';
+        teamData.players.forEach(p => {
             const marker = document.createElement('div');
-            marker.className = 'marker';
-            // 리액트에서 오는 x,y는 % 단위이므로 바로 적용
-            marker.style.left = p.x + '%';
-            marker.style.top = p.y + '%';
+            marker.className = 'court-marker';
+            marker.style.top = p.coord.top;
+            marker.style.left = p.coord.left;
             
+            const lastName = p.name.split(' ').pop();
             marker.innerHTML = `
-                <div class="marker-pos-circle">${p.role}</div>
-                <div class="marker-name-tag">${p.name}</div>
+                <div class="marker-pos-circle">${p.pos}</div>
+                <div class="marker-name-tag">${lastName}</div>
             `;
             markersLayer.appendChild(marker);
         });
+    }
 
-        // 4. 애니메이션 시퀀스
-        document.getElementById('start-btn').addEventListener('click', () => {
-            if (isPlayerReady) { player.setVolume(50); player.playVideo(); }
-            document.getElementById('start-screen').style.opacity = 0;
-            
-            setTimeout(() => {
-                document.getElementById('start-screen').style.display = 'none';
-                startSequence();
-            }, 500);
+    // ==========================================
+    // 4. 시작 및 애니메이션 로직
+    // ==========================================
+    
+    // 시작 버튼 클릭 이벤트 (전체 화면 클릭)
+    document.getElementById('start-screen').addEventListener('click', () => {
+        // 음악 재생
+        const audio = document.getElementById('bgm');
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(error => { 
+                console.log("Audio Error:", error);
+                // 파일이 없어도 진행
+            });
+        }
+
+        // 화면 전환
+        document.getElementById('start-screen').style.opacity = 0;
+        setTimeout(() => { 
+            document.getElementById('start-screen').style.display = 'none';
+            startSequence(); 
+        }, 500);
+    });
+
+    function startSequence() {
+        const cards = document.querySelectorAll('.player-card');
+        let totalAnimationTime = 0;
+        
+        cards.forEach((card, i) => {
+            const delay = i * 1000; // 1초 간격
+            totalAnimationTime = delay + 2000; 
+            setTimeout(() => { card.classList.add('appear'); }, delay); 
         });
 
-        function startSequence() {
-            const cards = document.querySelectorAll('.player-card');
-            
-            // 카드 순차 등장
-            cards.forEach((card, i) => {
-                setTimeout(() => { card.classList.add('appear'); }, i * 800);
-            });
+        // 모든 카드가 나온 후 전술판으로 전환
+        setTimeout(transitionToPhase2, totalAnimationTime + 3000); 
+    }
 
-            // 5초 뒤 전술판으로 전환
-            setTimeout(transitionToPhase2, 5000);
-        }
+    function transitionToPhase2() {
+        const overlay = document.getElementById('bg-overlay');
+        const phase1Container = document.getElementById('phase1-container');
+        const tacticalView = document.getElementById('tactical-view');
 
-        function transitionToPhase2() {
-            overlay.style.backgroundColor = 'rgba(0,0,0,0.85)';
-            phase1Container.classList.add('fade-out');
+        overlay.style.backgroundColor = 'rgba(0,0,0,0.85)';
+        phase1Container.classList.add('fade-out');
 
-            setTimeout(() => {
-                phase1Container.classList.add('hidden');
-                tacticalView.classList.remove('hidden');
-                
-                // Fade In
-                setTimeout(() => { tacticalView.style.opacity = 1; }, 100);
+        setTimeout(() => {
+            phase1Container.classList.add('hidden');
+            tacticalView.classList.remove('hidden');
+            void tacticalView.offsetWidth; 
+            tacticalView.classList.add('active');
+        }, 1000);
+    }
 
-                // 마커 등장
-                const markers = document.querySelectorAll('.marker');
-                markers.forEach((m, i) => {
-                    setTimeout(() => { m.classList.add('show'); }, 500 + (i * 200));
-                });
-            }, 800);
-        }
-    </script>
+    // 로드 시작
+    loadData();
+
+  </script>
 </body>
 </html>
