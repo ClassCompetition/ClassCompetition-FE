@@ -67,7 +67,7 @@ export const userService = {
     const formData = new FormData()
     formData.append('image', file)
 
-    return apiClient.post('/api/upload', formData, {
+    return apiClient.post('/api/upload/image', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

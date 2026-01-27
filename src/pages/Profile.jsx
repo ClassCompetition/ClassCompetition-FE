@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -39,92 +39,78 @@ import {
 } from 'lucide-react'
 import { useUser } from '@/contexts/UserContext'
 import { SportProfilesSection } from '@/components/profile/SportProfilesSection'
-
-// Mock user data
-const userData = {
-  id: '1',
-  name: '김철수',
-  email: 'kim@university.ac.kr',
-  nickname: 'Tiger철수',
-  department: '컴퓨터공학과',
-  joinedAt: '2025.12.01',
-  points: 1500,
-  totalPredictions: 24,
-  correctPredictions: 15,
-  teams: [
-    { id: '1', name: '컴공 Tigers', sport: 'LoL', role: 'leader' },
-    { id: '2', name: '컴공 FC', sport: '축구', role: 'member' },
-  ],
-  tournamentHistory: [
-    { id: '1', name: '2025 학과 대항전', result: '준우승', team: '컴공 Tigers' },
-    { id: '2', name: '2025 가을 리그', result: '8강', team: '컴공 Tigers' },
-  ],
-  recentPredictions: [
-    {
-      match: '컴공 Tigers vs 전자 Eagles',
-      prediction: '컴공 Tigers',
-      result: '적중',
-      points: '+150',
-    },
-    {
-      match: '기계 Wolves vs 화공 Phoenix',
-      prediction: '화공 Phoenix',
-      result: '적중',
-      points: '+120',
-    },
-    { match: '건축 Bears vs 경영 Lions', prediction: '건축 Bears', result: '실패', points: '-50' },
-  ],
-  characterImageUrl: null, // 사용자당 하나의 캐릭터 이미지
-  sportProfiles: {
-    lol: {
-      characterImageUrl: null,
-      tier: 'Emerald 2',
-      position: 'Jungle',
-      champions: 'Lee Sin, Viego, Elise',
-      introduction: '안녕하세요! 정글러입니다.',
-    },
-    soccer: {
-      characterImageUrl: null,
-      position: '공격수',
-      preferredFoot: 'Right',
-      introduction: '빠른 발을 이용한 침투가 주특기입니다.',
-    },
-    basketball: {
-      characterImageUrl: null,
-      position: '포인트가드',
-      height: '182',
-      introduction: '리딩과 패스 위주의 플레이를 선호합니다.',
-    },
-    futsal: {
-      characterImageUrl: null,
-      position: '픽소',
-      preferredFoot: 'Left',
-      introduction: '수비 조율과 빌드업에 자신 있습니다.',
-    },
-  },
-}
+import { apiClient, predictionService, userService } from '@/api'
 
 export default function Profile() {
   const navigate = useNavigate()
-  const { user, updateUser } = useUser()
+  const { user, updateUser, logout } = useUser()
+
+  // API State
+  const [predictions, setPredictions] = useState([])
+  const [stats, setStats] = useState({ totalPredictions: 0, correctPredictions: 0 })
+  const [teams, setTeams] = useState([])
+  const [tournamentHistory, setTournamentHistory] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  // UI State
   const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState({
-    nickname: user.nickname,
-    department: user.department,
+    nickname: user?.nickname || '',
+    department: user?.department || '',
   })
   const [uploadingImage, setUploadingImage] = useState(false)
-  const [characterImageUrl, setCharacterImageUrl] = useState(userData.characterImageUrl || null)
+  const [characterImageUrl, setCharacterImageUrl] = useState(null)
 
-  const predictionRate = Math.round((userData.correctPredictions / userData.totalPredictions) * 100)
+  // Fetch profile data
+  useEffect(() => {
+    const fetchProfileData = async () => {
+      if (!user) return
 
-  const handleSaveProfile = () => {
-    updateUser(editForm)
-    setIsEditing(false)
+      try {
+        setLoading(true)
+
+        // Fetch user predictions
+        const predRes = await predictionService.getUserPredictions(user.id)
+        const userPredictions = predRes.data.data || []
+        setPredictions(userPredictions.slice(0, 5)) // Last 5
+
+        // Calculate stats
+        const total = userPredictions.length
+        const correct = userPredictions.filter((p) => p.isCorrect).length
+        setStats({ totalPredictions: total, correctPredictions: correct })
+
+        // TODO: Fetch teams when API is available
+        // const teamsRes = await userService.getUserTeams()
+        // setTeams(teamsRes.data.data)
+      } catch (error) {
+        console.error('Failed to load profile data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProfileData()
+  }, [user])
+
+  const predictionRate =
+    stats.totalPredictions > 0
+      ? Math.round((stats.correctPredictions / stats.totalPredictions) * 100)
+      : 0
+
+  const handleSaveProfile = async () => {
+    try {
+      await userService.updateProfile(editForm)
+      updateUser(editForm)
+      setIsEditing(false)
+      alert('프로필이 저장되었습니다!')
+    } catch (error) {
+      console.error('Profile update failed:', error)
+      alert('프로필 저장에 실패했습니다.')
+    }
   }
 
   const handleLogout = () => {
-    // In production, this would clear session/token
-    navigate('/')
+    logout()
   }
 
   // 캐릭터 이미지 업로드 함수
@@ -146,44 +132,36 @@ export default function Profile() {
     setUploadingImage(true)
 
     try {
-      // Step 1: 이미지 업로드
       const formData = new FormData()
       formData.append('image', file)
 
-      const uploadResponse = await fetch('/api/upload/image', {
-        method: 'POST',
+      // Step 1: 이미지 업로드 (Proxy will handle /api -> localhost:3000)
+      // uploadRouter.js가 /image 경로를 사용하므로 /api/upload/image 호출
+      const uploadResponse = await apiClient.post('/api/upload/image', formData, {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'multipart/form-data',
         },
-        body: formData,
       })
 
-      if (!uploadResponse.ok) throw new Error('Upload failed')
+      // 응답 구조 확인 필요: 보통 response.data.data.url 또는 response.data.url
+      const imageUrl = uploadResponse.data.data?.url || uploadResponse.data.url
 
-      const uploadData = await uploadResponse.json()
-      const imageUrl = uploadData.data.url
+      if (!imageUrl) throw new Error('Image URL not found in response')
 
       // Step 2: 프로필 업데이트
-      const profileResponse = await fetch('/api/users/profile', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-        body: JSON.stringify({
-          characterImageUrl: imageUrl,
-        }),
-      })
-
-      if (!profileResponse.ok) throw new Error('Profile update failed')
+      await userService.updateProfile({ characterImageUrl: imageUrl })
 
       // Step 3: 로컬 상태 업데이트
       setCharacterImageUrl(imageUrl)
+      // UserContext 업데이트
+      updateUser({ characterImageUrl: imageUrl })
 
       alert('캐릭터 이미지가 업로드되었습니다!')
     } catch (error) {
       console.error('Upload failed:', error)
-      alert('업로드에 실패했습니다. 다시 시도해주세요.')
+      const message =
+        error.response?.data?.error?.message || '업로드에 실패했습니다. 다시 시도해주세요.'
+      alert(message)
     } finally {
       setUploadingImage(false)
     }
@@ -291,7 +269,7 @@ export default function Profile() {
               <div>
                 <p className='text-sm text-muted-foreground'>보유 포인트</p>
                 <p className='text-2xl font-bold text-primary'>
-                  {(user.points || 0).toLocaleString()} P
+                  {(user?.points || 0).toLocaleString()} P
                 </p>
               </div>
               <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
@@ -306,7 +284,7 @@ export default function Profile() {
               <div className='flex items-center justify-between'>
                 <div>
                   <p className='text-sm text-muted-foreground'>소속 팀</p>
-                  <p className='text-2xl font-bold text-foreground'>{userData.teams.length}개</p>
+                  <p className='text-2xl font-bold text-foreground'>{teams.length}개</p>
                 </div>
                 <div className='flex h-10 w-10 items-center justify-center rounded-full bg-[#71BF50]/10'>
                   <Users className='h-5 w-5 text-[#71BF50]' />
@@ -320,7 +298,7 @@ export default function Profile() {
             <div className='flex items-center justify-between'>
               <div>
                 <p className='text-sm text-muted-foreground'>총 예측</p>
-                <p className='text-2xl font-bold text-foreground'>{userData.totalPredictions}회</p>
+                <p className='text-2xl font-bold text-foreground'>{stats.totalPredictions}회</p>
               </div>
               <div className='flex h-10 w-10 items-center justify-center rounded-full bg-[#ECA063]/10'>
                 <Target className='h-5 w-5 text-[#ECA063]' />
@@ -369,29 +347,35 @@ export default function Profile() {
         {/* Teams Tab */}
         <TabsContent value='teams'>
           <div className='grid gap-4 sm:grid-cols-2'>
-            {userData.teams.map((team) => (
-              <Link key={team.id} to={`/dashboard/teams/${team.id}`}>
-                <Card className='border-border bg-card transition-colors hover:border-primary/50'>
-                  <CardContent className='flex items-center gap-4 pt-6'>
-                    <div className='flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10'>
-                      <Users className='h-6 w-6 text-primary' />
-                    </div>
-                    <div className='flex-1'>
-                      <div className='flex items-center gap-2'>
-                        <h3 className='font-semibold text-foreground'>{team.name}</h3>
-                        {team.role === 'leader' && <Crown className='h-4 w-4 text-[#F3CC4F]' />}
+            {teams.length > 0 ? (
+              teams.map((team) => (
+                <Link key={team.id} to={`/dashboard/teams/${team.id}`}>
+                  <Card className='border-border bg-card transition-colors hover:border-primary/50'>
+                    <CardContent className='flex items-center gap-4 pt-6'>
+                      <div className='flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10'>
+                        <Users className='h-6 w-6 text-primary' />
                       </div>
-                      <div className='flex items-center gap-2'>
-                        <Badge variant='secondary'>{team.sport}</Badge>
-                        <span className='text-xs text-muted-foreground'>
-                          {team.role === 'leader' ? '팀장' : '팀원'}
-                        </span>
+                      <div className='flex-1'>
+                        <div className='flex items-center gap-2'>
+                          <h3 className='font-semibold text-foreground'>{team.name}</h3>
+                          {team.role === 'leader' && <Crown className='h-4 w-4 text-[#F3CC4F]' />}
+                        </div>
+                        <div className='flex items-center gap-2'>
+                          <Badge variant='secondary'>{team.sport}</Badge>
+                          <span className='text-xs text-muted-foreground'>
+                            {team.role === 'leader' ? '팀장' : '팀원'}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))
+            ) : (
+              <div className='col-span-2 py-8 text-center text-muted-foreground'>
+                소속된 팀이 없습니다.
+              </div>
+            )}
           </div>
         </TabsContent>
 
@@ -404,33 +388,39 @@ export default function Profile() {
             </CardHeader>
             <CardContent>
               <div className='space-y-4'>
-                {userData.tournamentHistory.map((tournament) => (
-                  <div
-                    key={tournament.id}
-                    className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'
-                  >
-                    <div className='flex items-center gap-4'>
-                      <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
-                        <Medal className='h-5 w-5 text-primary' />
-                      </div>
-                      <div>
-                        <p className='font-medium text-foreground'>{tournament.name}</p>
-                        <p className='text-sm text-muted-foreground'>{tournament.team}</p>
-                      </div>
-                    </div>
-                    <Badge
-                      className={
-                        tournament.result === '우승'
-                          ? 'bg-[#F3CC4F] text-[#1a1a2e]'
-                          : tournament.result === '준우승'
-                            ? 'bg-gray-300 text-gray-800'
-                            : 'bg-[#D46934]/10 text-[#D46934]'
-                      }
+                {tournamentHistory.length > 0 ? (
+                  tournamentHistory.map((tournament) => (
+                    <div
+                      key={tournament.id}
+                      className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'
                     >
-                      {tournament.result}
-                    </Badge>
+                      <div className='flex items-center gap-4'>
+                        <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
+                          <Medal className='h-5 w-5 text-primary' />
+                        </div>
+                        <div>
+                          <p className='font-medium text-foreground'>{tournament.name}</p>
+                          <p className='text-sm text-muted-foreground'>{tournament.team}</p>
+                        </div>
+                      </div>
+                      <Badge
+                        className={
+                          tournament.result === '우승'
+                            ? 'bg-[#F3CC4F] text-[#1a1a2e]'
+                            : tournament.result === '준우승'
+                              ? 'bg-gray-300 text-gray-800'
+                              : 'bg-[#D46934]/10 text-[#D46934]'
+                        }
+                      >
+                        {tournament.result}
+                      </Badge>
+                    </div>
+                  ))
+                ) : (
+                  <div className='py-8 text-center text-muted-foreground'>
+                    참가한 대회 기록이 없습니다.
                   </div>
-                ))}
+                )}
               </div>
             </CardContent>
           </Card>
@@ -442,37 +432,46 @@ export default function Profile() {
             <CardHeader>
               <CardTitle className='text-foreground'>최근 예측 기록</CardTitle>
               <CardDescription>
-                적중: {userData.correctPredictions}회 / 총 {userData.totalPredictions}회
+                적중: {stats.correctPredictions}회 / 총 {stats.totalPredictions}회
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className='space-y-3'>
-                {userData.recentPredictions.map((pred, index) => (
-                  <div
-                    key={index}
-                    className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'
-                  >
-                    <div>
-                      <p className='font-medium text-foreground'>{pred.match}</p>
-                      <p className='text-sm text-muted-foreground'>예측: {pred.prediction}</p>
+                {predictions.length > 0 ? (
+                  predictions.map((pred, index) => (
+                    <div
+                      key={index}
+                      className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'
+                    >
+                      <div>
+                        <p className='font-medium text-foreground'>
+                          {pred.matchName || '경기 정보 없음'}
+                        </p>
+                        <p className='text-sm text-muted-foreground'>예측: {pred.predictedTeam}</p>
+                      </div>
+                      <div className='flex items-center gap-3'>
+                        <Badge
+                          variant={pred.isCorrect ? 'default' : 'destructive'}
+                          className={pred.isCorrect ? 'bg-[#71BF50]/10 text-[#71BF50]' : ''}
+                        >
+                          {pred.isCorrect ? '적중' : '실패'}
+                        </Badge>
+                        <span
+                          className={`font-bold ${
+                            pred.pointsEarned > 0 ? 'text-[#71BF50]' : 'text-destructive'
+                          }`}
+                        >
+                          {pred.pointsEarned > 0 ? '+' : ''}
+                          {pred.pointsEarned || 0}
+                        </span>
+                      </div>
                     </div>
-                    <div className='flex items-center gap-3'>
-                      <Badge
-                        variant={pred.result === '적중' ? 'default' : 'destructive'}
-                        className={pred.result === '적중' ? 'bg-[#71BF50]/10 text-[#71BF50]' : ''}
-                      >
-                        {pred.result}
-                      </Badge>
-                      <span
-                        className={`font-bold ${
-                          pred.points.startsWith('+') ? 'text-[#71BF50]' : 'text-destructive'
-                        }`}
-                      >
-                        {pred.points}
-                      </span>
-                    </div>
+                  ))
+                ) : (
+                  <div className='py-8 text-center text-muted-foreground'>
+                    예측 기록이 없습니다.
                   </div>
-                ))}
+                )}
               </div>
             </CardContent>
           </Card>
@@ -484,7 +483,7 @@ export default function Profile() {
         characterImageUrl={characterImageUrl}
         onImageUpload={handleImageUpload}
         uploadingImage={uploadingImage}
-        sportProfiles={userData.sportProfiles}
+        sportProfiles={user?.sportProfiles || {}}
       />
     </div>
   )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -13,172 +13,183 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { PredictionSuccess } from '@/components/match/PredictionSuccess'
-
-// 베팅 가능한 경기 Mock Data - 4가지 상태 예시
-const ACTIVE_MATCHES = [
-  // State 1: Pre-Betting (베팅 전)
-  {
-    id: 1,
-    tournament: '2026 학과 대항전',
-    teamA: '컴공 Tigers',
-    teamAId: 1,
-    teamB: '전자 Eagles',
-    teamBId: 2,
-    date: '2026.01.28 14:00',
-    sport: 'LoL',
-    status: 'PENDING',
-    winnerId: null,
-    ratioA: 1.8,
-    ratioB: 2.1,
-    userBet: null,
-    earnedPoints: null,
-    isBettingOpen: true,
-  },
-  // State 2: Betting Completed (베팅 완료)
-  {
-    id: 2,
-    tournament: '사내 풋살 리그',
-    teamA: '개발팀 FC',
-    teamAId: 3,
-    teamB: '마케팅 United',
-    teamBId: 4,
-    date: '2026.01.27 18:00',
-    sport: '풋살',
-    status: 'PENDING',
-    winnerId: null,
-    ratioA: 1.5,
-    ratioB: 2.5,
-    userBet: {
-      selectedTeamId: 3,
-      amount: 100,
-    },
-    earnedPoints: null,
-    isBettingOpen: true,
-  },
-  // State 3: Closed/Deadline (마감됨)
-  {
-    id: 3,
-    tournament: '신입생 농구대회',
-    teamA: '1반 Jordan',
-    teamAId: 5,
-    teamB: '2반 Curry',
-    teamBId: 6,
-    date: '2026.01.27 12:00',
-    sport: '농구',
-    status: 'PENDING',
-    winnerId: null,
-    ratioA: 1.9,
-    ratioB: 1.9,
-    userBet: null,
-    earnedPoints: null,
-    isBettingOpen: false, // 마감됨
-  },
-  // State 4a: Match Completed - 예측 성공
-  {
-    id: 4,
-    tournament: '2026 학과 대항전',
-    teamA: '기계 Wolves',
-    teamAId: 7,
-    teamB: '화공 Phoenix',
-    teamBId: 8,
-    date: '2026.01.20 14:00',
-    sport: 'LoL',
-    status: 'COMPLETED',
-    winnerId: 7, // 기계 Wolves 승리
-    ratioA: 2.0,
-    ratioB: 1.7,
-    userBet: {
-      selectedTeamId: 7, // 승리 팀에 베팅
-      amount: 100,
-    },
-    earnedPoints: 200, // 100 * 2.0
-    isBettingOpen: false,
-  },
-  // State 4b: Match Completed - 예측 실패
-  {
-    id: 5,
-    tournament: '신입생 환영전',
-    teamA: '경영 Bulls',
-    teamAId: 9,
-    teamB: '예술 Art',
-    teamBId: 10,
-    date: '2026.01.19 16:00',
-    sport: '축구',
-    status: 'COMPLETED',
-    winnerId: 10, // 예술 Art 승리
-    ratioA: 1.6,
-    ratioB: 2.3,
-    userBet: {
-      selectedTeamId: 9, // 패배 팀에 베팅
-      amount: 50,
-    },
-    earnedPoints: 0, // 실패
-    isBettingOpen: false,
-  },
-  // State 4c: Match Completed - 베팅 안 함
-  {
-    id: 6,
-    tournament: '총장배',
-    teamA: '물리 Atoms',
-    teamAId: 11,
-    teamB: '수학 Pi',
-    teamBId: 12,
-    date: '2026.01.18 10:00',
-    sport: '농구',
-    status: 'COMPLETED',
-    winnerId: 11,
-    ratioA: 1.4,
-    ratioB: 2.8,
-    userBet: null, // 베팅 안 함
-    earnedPoints: null,
-    isBettingOpen: false,
-  },
-]
+import { useUser } from '@/contexts/UserContext'
+import { tournamentService, predictionService } from '@/api'
 
 export default function PredictionsPage() {
-  const [selectedMatch, setSelectedMatch] = useState(null) // 베팅할 경기 선택
+  const { user } = useUser()
+
+  // Data state
+  const [matches, setMatches] = useState([])
+  const [userPredictions, setUserPredictions] = useState([])
+  const [matchStats, setMatchStats] = useState({}) // { matchId: { teamAPercent, teamBPercent, totalBets } }
+  const [loading, setLoading] = useState(true)
+
+  // UI state
+  const [selectedMatch, setSelectedMatch] = useState(null)
   const [betAmount, setBetAmount] = useState('')
   const [selectedTeam, setSelectedTeam] = useState(null) // 'A' or 'B'
-  const [submitted, setSubmitted] = useState(false) // 베팅 완료 상태
+  const [submitted, setSubmitted] = useState(false)
+
+  // Fetch matches and predictions
+  useEffect(() => {
+    const fetchMatches = async () => {
+      if (!user) return
+
+      try {
+        setLoading(true)
+
+        // Get ongoing tournaments
+        const tourRes = await tournamentService.getAllTournaments({ status: 'ONGOING' })
+        const tournaments = tourRes.data.data || []
+
+        // Extract all matches from tournament brackets
+        const allMatches = []
+        for (const tournament of tournaments) {
+          try {
+            const bracketRes = await tournamentService.getBracket(tournament.id)
+            const bracket = bracketRes.data.data || []
+
+            // Flatten all matches from all rounds
+            for (const round of bracket) {
+              for (const match of round.matches || []) {
+                allMatches.push({
+                  ...match,
+                  tournamentName: tournament.name,
+                  tournamentId: tournament.id,
+                  sport: tournament.sport,
+                })
+              }
+            }
+          } catch (error) {
+            console.error(`Failed to fetch bracket for tournament ${tournament.id}:`, error)
+          }
+        }
+
+        setMatches(allMatches)
+
+        // Fetch user's predictions
+        const predRes = await predictionService.getUserPredictions(user.id)
+        setUserPredictions(predRes.data.data || [])
+
+        // Fetch match statistics for each match
+        const statsMap = {}
+        for (const match of allMatches) {
+          try {
+            const statsRes = await predictionService.getMatchPredictions(match.id)
+            const predictions = statsRes.data.data || []
+
+            if (predictions.length > 0) {
+              const teamACount = predictions.filter(
+                (p) => p.predictedTeamId === match.teamAId,
+              ).length
+              const teamBCount = predictions.filter(
+                (p) => p.predictedTeamId === match.teamBId,
+              ).length
+              const total = predictions.length
+
+              statsMap[match.id] = {
+                teamAPercent: total > 0 ? Math.round((teamACount / total) * 100) : 50,
+                teamBPercent: total > 0 ? Math.round((teamBCount / total) * 100) : 50,
+                totalBets: total,
+              }
+            } else {
+              statsMap[match.id] = { teamAPercent: 50, teamBPercent: 50, totalBets: 0 }
+            }
+          } catch {
+            statsMap[match.id] = { teamAPercent: 50, teamBPercent: 50, totalBets: 0 }
+          }
+        }
+
+        setMatchStats(statsMap)
+      } catch (error) {
+        console.error('Failed to fetch matches:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchMatches()
+  }, [user])
 
   const handleOpenBetting = (match) => {
-    // 베팅 불가능한 경우 다이얼로그 열지 않음
-    if (match.status === 'COMPLETED' || !match.isBettingOpen || match.userBet) return
+    // Check if betting is possible
+    const userPrediction = userPredictions.find((p) => p.matchId === match.id)
+    if (match.status === 'COMPLETED' || userPrediction) return
+
     setSelectedMatch(match)
     setSelectedTeam(null)
     setBetAmount('')
     setSubmitted(false)
   }
 
-  const handlePlaceBet = () => {
+  const handlePlaceBet = async () => {
     if (!selectedMatch || !selectedTeam || !betAmount) return
 
-    console.log(
-      `베팅 완료: ${selectedMatch.tournament} - ${selectedTeam === 'A' ? selectedMatch.teamA : selectedMatch.teamB}에 ${betAmount}포인트`,
-    )
+    try {
+      const predictedTeamId = selectedTeam === 'A' ? selectedMatch.teamAId : selectedMatch.teamBId
 
-    // TODO: 서버 전송 로직
-    setSubmitted(true) // 성공 화면 표시
+      await predictionService.createPrediction({
+        matchId: selectedMatch.id,
+        predictedTeamId,
+        points: Number(betAmount),
+      })
+
+      // Refresh predictions
+      const predRes = await predictionService.getUserPredictions(user.id)
+      setUserPredictions(predRes.data.data || [])
+
+      // Refresh match stats
+      const statsRes = await predictionService.getMatchPredictions(selectedMatch.id)
+      const predictions = statsRes.data.data || []
+      const teamACount = predictions.filter(
+        (p) => p.predictedTeamId === selectedMatch.teamAId,
+      ).length
+      const teamBCount = predictions.filter(
+        (p) => p.predictedTeamId === selectedMatch.teamBId,
+      ).length
+      const total = predictions.length
+
+      setMatchStats((prev) => ({
+        ...prev,
+        [selectedMatch.id]: {
+          teamAPercent: total > 0 ? Math.round((teamACount / total) * 100) : 50,
+          teamBPercent: total > 0 ? Math.round((teamBCount / total) * 100) : 50,
+          totalBets: total,
+        },
+      }))
+
+      setSubmitted(true)
+    } catch (error) {
+      console.error('Prediction failed:', error)
+      alert('예측 제출에 실패했습니다: ' + (error.response?.data?.error?.message || error.message))
+    }
   }
 
   // 경기 상태 판별 함수
   const getMatchState = (match) => {
+    const userPrediction = userPredictions.find((p) => p.matchId === match.id)
+
     if (match.status === 'COMPLETED') return 'COMPLETED'
-    if (match.userBet) return 'BET_PLACED'
-    if (!match.isBettingOpen) return 'CLOSED'
+    if (userPrediction) return 'BET_PLACED'
+    // TODO: Check if betting is closed based on match start time
     return 'OPEN'
   }
 
   // 사용자가 베팅한 팀 이름 가져오기
   const getBetTeamName = (match) => {
-    if (!match.userBet) return ''
-    return match.userBet.selectedTeamId === match.teamAId ? match.teamA : match.teamB
+    const userPrediction = userPredictions.find((p) => p.matchId === match.id)
+    if (!userPrediction) return ''
+    return userPrediction.predictedTeamId === match.teamAId ? match.teamA?.name : match.teamB?.name
   }
 
-  // 예측 성공 여부 확인
-  const isPredictionCorrect = (match) => {
-    if (!match.userBet || match.status !== 'COMPLETED') return false
-    return match.userBet.selectedTeamId === match.winnerId
+  // 사용자 예측 정보 가져오기
+  const getUserPrediction = (matchId) => {
+    return userPredictions.find((p) => p.matchId === matchId)
+  }
+
+  if (loading) {
+    return <div className='p-8 text-center'>경기 목록을 불러오는 중...</div>
   }
 
   return (
@@ -199,7 +210,7 @@ export default function PredictionsPage() {
             <span className='font-semibold text-primary-foreground/80 text-sm'>내 보유 포인트</span>
             <div className='flex items-center gap-2 font-bold text-xl text-primary'>
               <Coins className='w-5 h-5 fill-current' />
-              1,250 P
+              {(user?.points || 0).toLocaleString()} P
             </div>
           </CardContent>
         </Card>
@@ -207,140 +218,158 @@ export default function PredictionsPage() {
 
       {/* 2. 경기 목록 리스트 */}
       <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-3'>
-        {ACTIVE_MATCHES.map((match) => {
-          const matchState = getMatchState(match)
-          const isCompleted = matchState === 'COMPLETED'
-          const isWinnerTeamA = match.winnerId === match.teamAId
-          const isWinnerTeamB = match.winnerId === match.teamBId
-          const predictionCorrect = isPredictionCorrect(match)
+        {matches.length > 0 ? (
+          matches.map((match) => {
+            const matchState = getMatchState(match)
+            const isCompleted = matchState === 'COMPLETED'
+            const userPrediction = getUserPrediction(match.id)
+            const stats = matchStats[match.id] || {
+              teamAPercent: 50,
+              teamBPercent: 50,
+              totalBets: 0,
+            }
 
-          return (
-            <Card
-              key={match.id}
-              className={`relative overflow-hidden transition-all hover:shadow-lg border-2 ${
-                matchState === 'OPEN' ? 'cursor-pointer hover:border-primary/50' : 'cursor-default'
-              } ${isCompleted ? 'bg-muted/30' : ''}`}
-              onClick={() => handleOpenBetting(match)}
-            >
-              <CardHeader className='pb-2'>
-                <div className='flex justify-between items-start mb-2'>
-                  <Badge variant='outline'>{match.sport}</Badge>
-                  <span className='text-xs text-muted-foreground flex items-center gap-1'>
-                    <Calendar className='w-3 h-3' /> {match.date}
-                  </span>
-                </div>
-                <CardTitle className='text-sm font-medium text-muted-foreground'>
-                  {match.tournament}
-                </CardTitle>
-              </CardHeader>
+            // 승자 확인 (bracket data에 winnerId가 있다고 가정)
+            const winnerId = match.winnerId
 
-              <CardContent>
-                {/* VS UI */}
-                <div className='flex items-center justify-between gap-2 my-2'>
-                  {/* Team A */}
-                  <div
-                    className={`text-center flex-1 p-3 rounded-lg transition-all ${
-                      isCompleted && isWinnerTeamA
-                        ? 'border-2 border-primary bg-primary/10'
-                        : 'border border-transparent'
-                    }`}
-                  >
-                    <div className='font-bold text-lg truncate'>{match.teamA}</div>
-                    <div className='text-xs text-primary font-bold'>x{match.ratioA}배</div>
+            // 배당률 (가상 계산: 100 / 퍼센트)
+            const ratioA = stats.teamAPercent > 0 ? (100 / stats.teamAPercent).toFixed(2) : '2.00'
+            const ratioB = stats.teamBPercent > 0 ? (100 / stats.teamBPercent).toFixed(2) : '2.00'
+
+            return (
+              <Card
+                key={match.id}
+                className={`relative overflow-hidden transition-all hover:shadow-lg border-2 ${
+                  matchState === 'OPEN'
+                    ? 'cursor-pointer hover:border-primary/50'
+                    : 'cursor-default'
+                } ${isCompleted ? 'bg-muted/30' : ''}`}
+                onClick={() => handleOpenBetting(match)}
+              >
+                <CardHeader className='pb-2'>
+                  <div className='flex justify-between items-start mb-2'>
+                    <Badge variant='outline'>{match.sport}</Badge>
+                    <span className='text-xs text-muted-foreground flex items-center gap-1'>
+                      <Calendar className='w-3 h-3' /> {new Date(match.date).toLocaleDateString()}
+                    </span>
                   </div>
+                  <CardTitle className='text-sm font-medium text-muted-foreground'>
+                    {match.tournamentName}
+                  </CardTitle>
+                </CardHeader>
 
-                  <div className='text-xl font-black text-muted-foreground/30 italic'>VS</div>
-
-                  {/* Team B */}
-                  <div
-                    className={`text-center flex-1 p-3 rounded-lg transition-all ${
-                      isCompleted && isWinnerTeamB
-                        ? 'border-2 border-primary bg-primary/10'
-                        : 'border border-transparent'
-                    }`}
-                  >
-                    <div className='font-bold text-lg truncate'>{match.teamB}</div>
-                    <div className='text-xs text-accent font-bold'>x{match.ratioB}배</div>
-                  </div>
-                </div>
-
-                {/* 상태별 정보 표시 영역 */}
-                <div className='mt-4'>
-                  {/* State 4: Match Completed */}
-                  {matchState === 'COMPLETED' && (
-                    <>
-                      {match.userBet ? (
-                        predictionCorrect ? (
-                          // 예측 성공
-                          <div className='rounded-lg bg-primary/10 p-3 text-center'>
-                            <div className='text-sm font-bold text-primary'>예측 성공!</div>
-                            <div className='text-2xl font-bold text-primary mt-1'>
-                              +{match.earnedPoints?.toLocaleString()} P
-                            </div>
-                          </div>
-                        ) : (
-                          // 예측 실패 - 베팅 정보만 표시
-                          <div className='rounded-lg bg-muted p-3 text-sm'>
-                            <div className='flex items-center justify-between'>
-                              <span className='text-muted-foreground'>내 예측:</span>
-                              <span className='font-bold'>{getBetTeamName(match)}</span>
-                            </div>
-                            <div className='flex items-center justify-between mt-1'>
-                              <span className='text-muted-foreground'>베팅 금액:</span>
-                              <span className='font-bold'>{match.userBet.amount}P</span>
-                            </div>
-                          </div>
-                        )
-                      ) : (
-                        // 베팅 안 함
-                        <div className='text-center text-sm text-muted-foreground py-2'>
-                          경기 종료
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {/* State 2: Betting Completed */}
-                  {matchState === 'BET_PLACED' && (
-                    <div className='rounded-lg bg-primary/10 p-3 text-sm'>
-                      <div className='flex items-center justify-between'>
-                        <span className='text-muted-foreground'>내 예측:</span>
-                        <span className='font-bold text-primary'>{getBetTeamName(match)}</span>
-                      </div>
-                      <div className='flex items-center justify-between mt-1'>
-                        <span className='text-muted-foreground'>베팅 금액:</span>
-                        <span className='font-bold'>{match.userBet.amount}P</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* State 1 & 3: Button */}
-                  {(matchState === 'OPEN' || matchState === 'CLOSED') && (
-                    <Button
-                      className='w-full mt-2'
-                      variant={matchState === 'OPEN' ? 'default' : 'secondary'}
-                      disabled={matchState === 'CLOSED'}
+                <CardContent>
+                  {/* VS UI */}
+                  <div className='flex items-center justify-between gap-2 my-2'>
+                    {/* Team A */}
+                    <div
+                      className={`text-center flex-1 p-3 rounded-lg transition-all ${
+                        isCompleted && winnerId === match.teamAId
+                          ? 'border-2 border-primary bg-primary/10'
+                          : 'border border-transparent'
+                      }`}
                     >
-                      {matchState === 'OPEN' ? '예측하기' : '베팅 마감'}
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          )
-        })}
+                      <div className='font-bold text-lg truncate'>
+                        {match.teamA?.name || 'Team A'}
+                      </div>
+                      <div className='text-xs text-primary font-bold'>x{ratioA}배</div>
+                    </div>
+
+                    <div className='text-xl font-black text-muted-foreground/30 italic'>VS</div>
+
+                    {/* Team B */}
+                    <div
+                      className={`text-center flex-1 p-3 rounded-lg transition-all ${
+                        isCompleted && winnerId === match.teamBId
+                          ? 'border-2 border-primary bg-primary/10'
+                          : 'border border-transparent'
+                      }`}
+                    >
+                      <div className='font-bold text-lg truncate'>
+                        {match.teamB?.name || 'Team B'}
+                      </div>
+                      <div className='text-xs text-accent font-bold'>x{ratioB}배</div>
+                    </div>
+                  </div>
+
+                  {/* 상태별 정보 표시 영역 */}
+                  <div className='mt-4'>
+                    {matchState === 'COMPLETED' && (
+                      <>
+                        {userPrediction ? (
+                          userPrediction.isCorrect ? (
+                            <div className='rounded-lg bg-primary/10 p-3 text-center'>
+                              <div className='text-sm font-bold text-primary'>예측 성공!</div>
+                              <div className='text-2xl font-bold text-primary mt-1'>
+                                +{userPrediction.pointsEarned?.toLocaleString()} P
+                              </div>
+                            </div>
+                          ) : (
+                            <div className='rounded-lg bg-muted p-3 text-sm'>
+                              <div className='flex items-center justify-between'>
+                                <span className='text-muted-foreground'>내 예측:</span>
+                                <span className='font-bold'>{getBetTeamName(match)}</span>
+                              </div>
+                              <div className='flex items-center justify-between mt-1'>
+                                <span className='text-muted-foreground'>베팅 실패</span>
+                                <span className='font-bold text-destructive'>
+                                  -{userPrediction.points}P
+                                </span>
+                              </div>
+                            </div>
+                          )
+                        ) : (
+                          <div className='text-center text-sm text-muted-foreground py-2'>
+                            경기 종료
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {matchState === 'BET_PLACED' && (
+                      <div className='rounded-lg bg-primary/10 p-3 text-sm'>
+                        <div className='flex items-center justify-between'>
+                          <span className='text-muted-foreground'>내 예측:</span>
+                          <span className='font-bold text-primary'>{getBetTeamName(match)}</span>
+                        </div>
+                        <div className='flex items-center justify-between mt-1'>
+                          <span className='text-muted-foreground'>베팅 포인트:</span>
+                          <span className='font-bold'>{userPrediction?.points}P</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {(matchState === 'OPEN' || matchState === 'CLOSED') && (
+                      <Button
+                        className='w-full mt-2'
+                        variant={matchState === 'OPEN' ? 'default' : 'secondary'}
+                        disabled={matchState === 'CLOSED'}
+                      >
+                        {matchState === 'OPEN' ? '예측하기' : '베팅 마감'}
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })
+        ) : (
+          <div className='col-span-full py-12 text-center text-muted-foreground flex flex-col items-center justify-center border-2 border-dashed rounded-lg'>
+            <Swords className='w-12 h-12 mb-4 opacity-50' />
+            <p className='text-lg font-medium'>진행 중인 경기가 없습니다</p>
+            <p className='text-sm mt-1'>대회가 시작되면 경기가 표시됩니다.</p>
+          </div>
+        )}
       </div>
 
-      {/* 3. 베팅 모달 (Dialog) - Enhanced */}
+      {/* 3. 베팅 모달 (Dialog) */}
       <Dialog open={!!selectedMatch} onOpenChange={(open) => !open && setSelectedMatch(null)}>
         <DialogContent className='sm:max-w-2xl max-h-[90vh] overflow-y-auto'>
           {!submitted ? (
             <>
               <DialogHeader>
                 <DialogTitle className='text-xl'>승부 예측</DialogTitle>
-                <DialogDescription>
-                  {selectedMatch?.tournament} • {selectedMatch?.date}
-                </DialogDescription>
+                <DialogDescription>{selectedMatch?.tournamentName}</DialogDescription>
               </DialogHeader>
 
               {selectedMatch && (
@@ -351,44 +380,50 @@ export default function PredictionsPage() {
                       <Badge variant='outline'>{selectedMatch.sport}</Badge>
                       <span className='text-sm text-muted-foreground'>
                         <Calendar className='mr-1 inline h-3 w-3' />
-                        {selectedMatch.date}
+                        {new Date(selectedMatch.date).toLocaleDateString()}
                       </span>
                     </div>
                     <div className='flex items-center justify-between gap-4'>
                       <div className='flex-1 text-center'>
-                        <div className='text-lg font-bold'>{selectedMatch.teamA}</div>
+                        <div className='text-lg font-bold'>{selectedMatch.teamA?.name}</div>
                       </div>
                       <div className='text-2xl font-black text-muted-foreground/30'>VS</div>
                       <div className='flex-1 text-center'>
-                        <div className='text-lg font-bold'>{selectedMatch.teamB}</div>
+                        <div className='text-lg font-bold'>{selectedMatch.teamB?.name}</div>
                       </div>
                     </div>
                   </div>
 
-                  {/* 예측 현황 (mock data) */}
+                  {/* 예측 현황 */}
                   <div className='rounded-lg border bg-card p-4'>
                     <div className='mb-3 flex items-center justify-between'>
                       <h4 className='font-semibold'>현재 예측 현황</h4>
-                      <span className='text-sm text-muted-foreground'>125명 참여</span>
+                      <span className='text-sm text-muted-foreground'>
+                        {matchStats[selectedMatch.id]?.totalBets || 0}명 참여
+                      </span>
                     </div>
                     <div className='space-y-2'>
                       <div className='flex items-center justify-between text-sm'>
-                        <span>{selectedMatch.teamA}</span>
-                        <span className='font-bold text-primary'>58%</span>
+                        <span>{selectedMatch.teamA?.name}</span>
+                        <span className='font-bold text-primary'>
+                          {matchStats[selectedMatch.id]?.teamAPercent || 50}%
+                        </span>
                       </div>
                       <div className='relative h-3 overflow-hidden rounded-full bg-muted'>
                         <div
                           className='absolute left-0 top-0 h-full bg-primary transition-all'
-                          style={{ width: '58%' }}
+                          style={{ width: `${matchStats[selectedMatch.id]?.teamAPercent || 50}%` }}
                         />
                         <div
                           className='absolute right-0 top-0 h-full bg-accent transition-all'
-                          style={{ width: '42%' }}
+                          style={{ width: `${matchStats[selectedMatch.id]?.teamBPercent || 50}%` }}
                         />
                       </div>
                       <div className='flex items-center justify-between text-sm'>
-                        <span>{selectedMatch.teamB}</span>
-                        <span className='font-bold text-accent'>42%</span>
+                        <span>{selectedMatch.teamB?.name}</span>
+                        <span className='font-bold text-accent'>
+                          {matchStats[selectedMatch.id]?.teamBPercent || 50}%
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -406,9 +441,10 @@ export default function PredictionsPage() {
                             : 'border-border hover:border-primary/50'
                         }`}
                       >
-                        <div className='font-bold text-lg'>{selectedMatch.teamA}</div>
+                        <div className='font-bold text-lg'>{selectedMatch.teamA?.name}</div>
                         <div className='mt-2 text-sm text-muted-foreground'>
-                          예상 배당 x{selectedMatch.ratioA}
+                          배당 x
+                          {(100 / (matchStats[selectedMatch.id]?.teamAPercent || 50)).toFixed(2)}
                         </div>
                         {selectedTeam === 'A' && (
                           <CheckCircle2 className='mx-auto mt-2 h-6 w-6 text-primary' />
@@ -424,9 +460,10 @@ export default function PredictionsPage() {
                             : 'border-border hover:border-accent/50'
                         }`}
                       >
-                        <div className='font-bold text-lg'>{selectedMatch.teamB}</div>
+                        <div className='font-bold text-lg'>{selectedMatch.teamB?.name}</div>
                         <div className='mt-2 text-sm text-muted-foreground'>
-                          예상 배당 x{selectedMatch.ratioB}
+                          배당 x
+                          {(100 / (matchStats[selectedMatch.id]?.teamBPercent || 50)).toFixed(2)}
                         </div>
                         {selectedTeam === 'B' && (
                           <CheckCircle2 className='mx-auto mt-2 h-6 w-6 text-accent' />
@@ -462,7 +499,7 @@ export default function PredictionsPage() {
                       ))}
                     </div>
                     <p className='text-xs text-muted-foreground'>
-                      최대 베팅: 500 P (보유 포인트: 1,250 P)
+                      최대 베팅: 500 P (보유 포인트: {(user?.points || 0).toLocaleString()} P)
                     </p>
                   </div>
 
@@ -474,7 +511,10 @@ export default function PredictionsPage() {
                         +
                         {Math.floor(
                           Number(betAmount) *
-                            (selectedTeam === 'A' ? selectedMatch.ratioA : selectedMatch.ratioB),
+                            (100 /
+                              (matchStats[selectedMatch.id]?.[
+                                selectedTeam === 'A' ? 'teamAPercent' : 'teamBPercent'
+                              ] || 50)),
                         ).toLocaleString()}{' '}
                         P
                       </p>
@@ -501,8 +541,8 @@ export default function PredictionsPage() {
                 selectedTeam={selectedTeam}
                 betAmount={betAmount}
                 matchData={{
-                  teamA: { name: selectedMatch?.teamA },
-                  teamB: { name: selectedMatch?.teamB },
+                  teamA: { name: selectedMatch?.teamA?.name },
+                  teamB: { name: selectedMatch?.teamB?.name },
                 }}
               />
               <DialogFooter>
