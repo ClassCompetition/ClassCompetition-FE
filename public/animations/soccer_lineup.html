@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>Soccer Lineup (Full)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Teko:wght@600&display=swap');
+
+    body {
+      margin: 0; background: #0f172a; color: white; font-family: 'Teko', sans-serif;
+      overflow: hidden; display: flex; height: 100vh;
+    }
+
+    #player { position: absolute; top: -9999px; }
+    
+    #start-screen {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 20, 60, 0.95); z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        cursor: pointer; transition: opacity 0.5s;
+    }
+    #start-btn {
+        padding: 15px 50px; font-size: 30px; letter-spacing: 2px;
+        background: transparent; color: #fff; border: 2px solid #00ffff;
+        cursor: pointer; font-family: 'Teko', sans-serif; transition: all 0.3s;
+    }
+    #start-btn:hover { background: #00ffff; color: #000; box-shadow: 0 0 30px #00ffff; }
+
+    /* 레이아웃 */
+    .left-sidebar { width: 30%; height: 100%; background: rgba(0, 20, 60, 0.9); border-right: 2px solid rgba(0, 255, 255, 0.5); display: flex; flex-direction: column; justify-content: center; align-items: center; transition: transform 0.5s ease; z-index: 10; }
+    .left-sidebar.hide { transform: translateX(-100%); }
+    
+    .team-logo { width: 150px; height: 150px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #000; font-size: 24px; margin-bottom: 20px; opacity: 0; transform: scale(0.5); transition: all 0.8s; }
+    .team-name { font-size: 60px; text-transform: uppercase; letter-spacing: 5px; opacity: 0; transform: translateY(20px); transition: all 0.8s 0.3s; }
+    
+    .main-stage { flex: 1; position: relative; background: radial-gradient(circle, #1a2a4a 0%, #000 100%); perspective: 1000px; overflow: hidden; }
+    .main-stage.hide { opacity: 0; transition: opacity 0.5s; }
+
+    .pitch-lines { position: absolute; top: 10%; left: 10%; width: 80%; height: 80%; border: 2px solid rgba(255,255,255,0.2); transform: rotateX(40deg) scale(1.2); opacity: 0; transition: opacity 1s; }
+    
+    .player-row { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+    .s-card {
+        position: absolute; width: 180px; text-align: center;
+        opacity: 0; transform: translateY(50px) scale(0.8);
+        transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .s-card.show { opacity: 1; transform: translateY(0) scale(1); }
+    
+    .s-kit { width: 60px; height: 60px; background: #d40000; border-radius: 50%; margin: 0 auto 10px; box-shadow: 0 0 15px rgba(255,0,0,0.5); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; border: 2px solid white; }
+    .s-name { font-size: 24px; text-shadow: 0 2px 5px black; }
+    .s-pos { font-size: 18px; color: #aaa; }
+
+    /* 최종 화면 (Phase 2) */
+    #final-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5; display: flex; opacity: 0; pointer-events: none; transition: opacity 1s; }
+    #final-screen.visible { opacity: 1; pointer-events: auto; }
+    
+    .fs-sidebar { width: 25%; background: rgba(0,0,0,0.9); padding: 40px; box-sizing: border-box; display: flex; flex-direction: column; }
+    .fs-pitch { flex: 1; background: #2e7d32; position: relative; border-left: 5px solid white; overflow: hidden; }
+    
+    .pitch-center-line { position: absolute; top: 50%; left: 0; width: 100%; height: 2px; background: rgba(255,255,255,0.5); }
+    .pitch-center-circle { position: absolute; top: 50%; left: 50%; width: 100px; height: 100px; border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; transform: translate(-50%, -50%); }
+    
+    .jersey-icon { position: absolute; transform: translate(-50%, -50%); text-align: center; }
+    .jersey-num { width: 40px; height: 40px; background: white; color: black; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto; box-shadow: 0 5px 10px rgba(0,0,0,0.3); }
+    .jersey-name { margin-top: 5px; font-size: 16px; text-shadow: 0 1px 3px black; white-space: nowrap; }
+  </style>
+</head>
+<body>
+    <div id="player"></div>
+    <div id="start-screen">
+        <h1 style="color:white; font-size: 50px; margin-bottom: 20px;">MATCHDAY LINEUP</h1>
+        <button id="start-btn">KICK OFF</button>
+    </div>
+
+    <div class="left-sidebar" id="sidebar">
+        <div class="team-logo" id="team-logo">FC</div>
+        <div class="team-name" id="team-name-display">MY TEAM</div>
+    </div>
+
+    <div class="main-stage" id="main-stage">
+        <div class="pitch-lines" id="pitch-lines"></div>
+        <div class="player-row" id="player-layer"></div>
+    </div>
+
+    <div id="final-screen">
+        <div class="fs-sidebar">
+            <h2 style="font-size: 40px; margin: 0 0 30px 0;">FULL SQUAD</h2>
+            <div style="color:#aaa; border-bottom:1px solid #555; padding-bottom:10px;">TACTICS</div>
+            <ul style="list-style:none; padding:0; margin-top:20px; font-size:20px;">
+                <li>ATTACK: POSSESSION</li>
+                <li>DEFENSE: PRESSING</li>
+            </ul>
+        </div>
+        <div class="fs-pitch" id="full-pitch"></div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const teamName = urlParams.get('team') || 'MY TEAM';
+        const rawData = urlParams.get('data');
+
+        document.getElementById('team-name-display').innerText = teamName;
+
+        let playersData = [];
+        if (rawData) {
+            try { playersData = JSON.parse(decodeURIComponent(rawData)); } 
+            catch (e) { console.error(e); }
+        }
+
+        if (playersData.length === 0) {
+            playersData = Array(11).fill({ name: "Player", number: 0, role: "Pos", x: 50, y: 50 });
+        }
+
+        // GK가 제일 먼저 나오도록 정렬 (y좌표가 큰 순서 = 화면 하단)
+        const sortedPlayers = [...playersData].sort((a,b) => b.y - a.y);
+
+        // 유튜브 API
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        var player; var isPlayerReady = false;
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', { height: '0', width: '0', videoId: 'L_wtTf798eI', events: { 'onReady': () => isPlayerReady = true } });
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            if (isPlayerReady) { player.setVolume(60); player.playVideo(); }
+            document.getElementById('start-screen').style.opacity = 0;
+            setTimeout(() => { 
+                document.getElementById('start-screen').style.display = 'none';
+                initSidebar(); 
+            }, 500);
+        });
+
+        function initSidebar() {
+            document.querySelector('.team-logo').style.opacity = 1;
+            document.querySelector('.team-logo').style.transform = 'scale(1)';
+            document.querySelector('.team-name').style.opacity = 1;
+            document.querySelector('.team-name').style.transform = 'translateY(0)';
+            document.getElementById('pitch-lines').style.opacity = 1;
+
+            setTimeout(showPlayers, 1500);
+        }
+
+        function showPlayers() {
+            const layer = document.getElementById('player-layer');
+
+            sortedPlayers.forEach((p, i) => {
+                const card = document.createElement('div');
+                card.className = 's-card';
+                card.style.left = `calc(${p.x}% - 90px)`;
+                card.style.top = `calc(${p.y}% - 50px)`;
+                
+                card.innerHTML = `
+                    <div class="s-kit">${i + 1}</div>
+                    <div class="s-name">${p.name}</div>
+                    <div class="s-pos">${p.role}</div>
+                `;
+                layer.appendChild(card);
+
+                setTimeout(() => { card.classList.add('show'); }, i * 600);
+            });
+
+            // 모든 선수가 다 나오고 2초 뒤 최종 화면으로
+            setTimeout(showFinalScreen, (sortedPlayers.length * 600) + 2000);
+        }
+
+        function showFinalScreen() {
+            document.getElementById('sidebar').classList.add('hide');
+            document.getElementById('main-stage').classList.add('hide');
+
+            const fullPitch = document.getElementById('full-pitch');
+            fullPitch.innerHTML = '<div class="pitch-center-line"></div><div class="pitch-center-circle"></div>';
+            
+            // 전술판에 유니폼 아이콘 배치 (데이터 연동)
+            playersData.forEach((p, i) => {
+                const jersey = document.createElement('div');
+                jersey.className = 'jersey-icon';
+                jersey.style.left = p.x + '%';
+                jersey.style.top = p.y + '%';
+                jersey.innerHTML = `<div class="jersey-num">${i+1}</div><div class="jersey-name">${p.name}</div>`;
+                fullPitch.appendChild(jersey);
+            });
+
+            const finalScreen = document.getElementById('final-screen');
+            finalScreen.classList.add('visible');
+        }
+    </script>
+</body>
+</html>

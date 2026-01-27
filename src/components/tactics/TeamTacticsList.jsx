@@ -1,8 +1,10 @@
+// src/components/tactics/TeamTacticsList.jsx
 import { useMemo } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, Calendar, Plus, User, Pencil, Eye, Star } from 'lucide-react'
 import TacticThumbnail from './TacticThumbnail'
+import apiClient from '@/api/api' // API 클라이언트 import
 
 export function TeamTacticsList({
   team,
@@ -11,20 +13,40 @@ export function TeamTacticsList({
   onBack,
   onOpenTactic,
   onCreateNew,
+  onUpdateTeamData // ⭐️ 상위 컴포넌트(Tactics.jsx) 등에서 팀 정보 갱신을 요청할 함수
 }) {
-  // 내가 만든 전술이 있는지 확인
   const myTactic = useMemo(() => {
     return savedTactics?.find((t) => t.creatorId === currentUser.id)
   }, [savedTactics, currentUser])
 
-  // [필터링 로직] 공개된 전술이거나 내 전술인 경우만 보여줌
   const visibleTactics = useMemo(() => {
     return savedTactics?.filter((t) => t.isPublic || t.creatorId === currentUser.id)
   }, [savedTactics, currentUser])
 
-  if (!team) return null
+  // ⭐️ [추가] 대표 전술 설정 핸들러
+  const handleSetRepresentative = async (tacticId) => {
+    if (!confirm("이 전술을 팀의 대표 전술로 설정하시겠습니까?")) return;
+    
+    try {
+      const response = await apiClient.put(`/teams/${team.id}/representative-tactic`, {
+        tacticId
+      });
+      
+      if (response.data.success) {
+        alert("대표 전술이 설정되었습니다.");
+        // 화면 갱신을 위해 팀 정보 다시 불러오기 (부모에게 요청하거나 새로고침)
+        if (onUpdateTeamData) onUpdateTeamData();
+        else window.location.reload(); 
+      }
+    } catch (error) {
+      console.error(error);
+      alert("설정에 실패했습니다.");
+    }
+  }
 
-  // 날짜 포맷팅 함수
+  if (!team) return null
+  
+  // 날짜 포맷
   const formatDate = (dateString) => {
     if (!dateString) return ''
     return new Date(dateString).toLocaleDateString()
@@ -43,13 +65,11 @@ export function TeamTacticsList({
               <span className='text-muted-foreground font-normal text-lg'>전술 목록</span>
             </h1>
             <p className='text-muted-foreground text-sm'>
-              {/* memberCount 사용 */}
-              {team.sport.toUpperCase()} • 멤버 {team.memberCount || team.members?.length || 0}명
+              {team.sport.toUpperCase()} • 멤버 {team.memberCount || 0}명
             </p>
           </div>
         </div>
 
-        {/* 내 전술 유무에 따라 버튼 변경 */}
         {myTactic ? (
           <Button
             onClick={() => onOpenTactic(team, myTactic.id)}
@@ -66,7 +86,6 @@ export function TeamTacticsList({
       </div>
 
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
-        {/* 내 전술이 없을 때만 '새 전술 만들기' 카드 표시 */}
         {!myTactic && (
           <Card
             className='flex flex-col items-center justify-center p-6 border-dashed border-2 cursor-pointer hover:border-[#529DCB] hover:bg-muted/50 transition-all min-h-[200px]'
@@ -80,9 +99,9 @@ export function TeamTacticsList({
           </Card>
         )}
 
-        {/* 목록 렌더링 */}
         {visibleTactics?.map((tactic) => {
           const isMine = tactic.creatorId === currentUser.id
+          // ⭐️ 대표 전술인지 확인 (team.representativeTacticId와 비교)
           const isRepresentative = tactic.id === team.representativeTacticId
           const isLeader = team.currentUserRole === 'leader'
 
@@ -91,7 +110,7 @@ export function TeamTacticsList({
               key={tactic.id}
               className={`group cursor-pointer hover:shadow-md transition-all overflow-hidden border-border relative ${
                 isMine ? 'ring-2 ring-[#529DCB] ring-offset-2' : ''
-              } ${isRepresentative ? 'bg-yellow-50/50 border-yellow-200' : ''}`}
+              } ${isRepresentative ? 'bg-yellow-50/10 border-yellow-500/50' : ''}`}
               onClick={() => onOpenTactic(team, tactic.id)}
             >
               <div className='absolute top-2 right-2 z-10 flex gap-1'>
@@ -102,7 +121,7 @@ export function TeamTacticsList({
                 )}
                 {isRepresentative && (
                   <div className='rounded-full bg-yellow-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm flex items-center gap-1'>
-                    <Star className='w-3 h-3 fill-current' /> TEAM
+                    <Star className='w-3 h-3 fill-current' /> MAIN
                   </div>
                 )}
               </div>
@@ -121,14 +140,15 @@ export function TeamTacticsList({
                     </div>
                   )}
 
+                  {/* ⭐️ 대표 전술 설정 버튼 (리더이고, 이미 대표전술이 아닐 때) */}
                   {isLeader && !isRepresentative && (
                     <Button
                       size='sm'
                       variant='secondary'
-                      className='h-7 text-[10px] px-2 bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
+                      className='h-7 text-[10px] px-2 bg-yellow-100 text-yellow-700 hover:bg-yellow-200 mt-2'
                       onClick={(e) => {
                         e.stopPropagation()
-                        alert('대표 전술 설정 기능은 준비 중입니다.')
+                        handleSetRepresentative(tactic.id)
                       }}
                     >
                       <Star className='w-3 h-3 mr-1' /> 대표 전술 설정
@@ -139,29 +159,20 @@ export function TeamTacticsList({
 
               <div className='p-4'>
                 <div className='flex items-center gap-2 mb-2'>
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-full ${isMine ? 'bg-[#529DCB]/10 text-[#529DCB]' : 'bg-muted text-muted-foreground'}`}
-                  >
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-full ${isMine ? 'bg-[#529DCB]/10 text-[#529DCB]' : 'bg-muted text-muted-foreground'}`}>
                     <User className='w-4 h-4' />
                   </div>
                   <div className='overflow-hidden'>
-                    <h3 className='font-bold text-foreground truncate text-sm'>
-                      {tactic.creatorName}
-                    </h3>
-                    <p className='text-[10px] text-muted-foreground truncate'>
-                      {isMine ? '나의 전술' : '팀원 전술'}
-                    </p>
+                    <h3 className='font-bold text-foreground truncate text-sm'>{tactic.creatorName}</h3>
+                    <p className='text-[10px] text-muted-foreground truncate'>{isMine ? '나의 전술' : '팀원 전술'}</p>
                   </div>
                 </div>
                 {tactic.name && (
-                  <p className='text-xs font-medium text-foreground mb-2 truncate'>
-                    &quot;{tactic.name}&quot;
-                  </p>
+                  <p className='text-xs font-medium text-foreground mb-2 truncate'>&quot;{tactic.name}&quot;</p>
                 )}
                 <div className='flex items-center justify-between pt-2 border-t border-border/50'>
                   <div className='flex items-center text-xs text-muted-foreground gap-1.5'>
                     <Calendar className='w-3 h-3' />
-                    {/* API의 createdAt 사용 */}
                     <span>{formatDate(tactic.createdAt)}</span>
                   </div>
                 </div>

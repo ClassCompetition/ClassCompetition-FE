@@ -1,23 +1,19 @@
 // src/pages/TeamDetail.jsx
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import apiClient from '@/api/api' // API 연결
+import apiClient from '@/api/api' 
 import { useUser } from '@/contexts/UserContext'
 
 import { TeamHeader } from '@/components/team/TeamHeader'
 import { TeamStatsCards } from '@/components/team/TeamStatsCards'
 import { TeamMembersList } from '@/components/team/TeamMembersList'
 import { PendingRequestsList } from '@/components/team/PendingRequestsList'
-import { RecentMatchesList } from '@/components/team/RecentMatchesList'
 import { TeamTournamentsList } from '@/components/team/TeamTournamentsList'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { Loader2, Pencil } from 'lucide-react'
+import { Loader2, Pencil, ShieldAlert } from 'lucide-react'
 
-// (임시) 전술 관련 컴포넌트는 UI 유지를 위해 남겨둠 (추후 연동)
 import { TacticalBoard } from '@/components/tactics/TacticalBoard'
-import { TacticsControls } from '@/components/tactics/TacticsControls'
-import { MOCK_SAVED_TACTICS } from '@/data/mockData' // 전술은 아직 Mock 사용
 
 export default function TeamDetail() {
   const { id } = useParams()
@@ -28,11 +24,9 @@ export default function TeamDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   
-  // 상태 관리
   const [isRegenerating, setIsRegenerating] = useState(false)
   const [copiedCode, setCopiedCode] = useState(false)
 
-  // 1. 팀 상세 정보 불러오기
   const fetchTeamDetail = async () => {
     try {
       const response = await apiClient.get(`/teams/${id}`)
@@ -51,55 +45,37 @@ export default function TeamDetail() {
     fetchTeamDetail()
   }, [id])
 
-  // 2. 가입 승인 핸들러
   const handleApproveRequest = async (requestId) => {
-    try {
-      await apiClient.post(`/teams/${id}/approve/${requestId}`)
-      fetchTeamDetail() // 목록 새로고침
-    } catch (err) {
-      alert('승인 처리에 실패했습니다.')
-    }
+    try { await apiClient.post(`/teams/${id}/approve/${requestId}`); fetchTeamDetail(); } catch (err) { alert('실패'); }
   }
-
-  // 3. 가입 거절 핸들러
+  
   const handleRejectRequest = async (requestId) => {
-    if (!confirm('정말 거절하시겠습니까?')) return
-    try {
-      await apiClient.post(`/teams/${id}/reject/${requestId}`)
-      fetchTeamDetail() // 목록 새로고침
-    } catch (err) {
-      alert('거절 처리에 실패했습니다.')
-    }
+    if (!confirm('거절하시겠습니까?')) return;
+    try { await apiClient.post(`/teams/${id}/reject/${requestId}`); fetchTeamDetail(); } catch (err) { alert('실패'); }
   }
-
-  // 4. 멤버 강퇴 핸들러 (추가 구현 필요 시)
-  const handleKickMember = async (memberId) => {
-    alert('멤버 강퇴 기능은 준비 중입니다.')
+  
+  const handleKickMember = async (mid) => alert('준비 중');
+  
+  const copyInviteCode = () => { 
+    if (!teamData?.inviteCode) return;
+    navigator.clipboard.writeText(teamData.inviteCode); 
+    setCopiedCode(true); 
+    setTimeout(()=>setCopiedCode(false),2000); 
   }
-
-  // 초대 코드 복사
-  const copyInviteCode = () => {
-    if (!teamData?.inviteCode) return
-    navigator.clipboard.writeText(teamData.inviteCode)
-    setCopiedCode(true)
-    setTimeout(() => setCopiedCode(false), 2000)
-  }
-
-  // 초대 코드 재발급 (UI만 구현, 실제 API는 추후 연결)
-  const regenerateInviteCode = () => {
-    setIsRegenerating(true)
-    setTimeout(() => setIsRegenerating(false), 1000)
-    alert('초대 코드 재발급 기능은 준비 중입니다.')
+  
+  const regenerateInviteCode = () => { 
+    setIsRegenerating(true); 
+    setTimeout(() => {setIsRegenerating(false); alert('준비 중');}, 1000); 
   }
 
   if (loading) return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin" /></div>
-  if (error || !teamData) return <div className="p-10 text-center text-red-500">{error || '팀을 찾을 수 없습니다.'}</div>
+  if (error || !teamData) return <div className="p-10 text-center text-red-500">{error}</div>
 
   const isLeader = teamData.currentUserRole === 'leader'
+  const mainTactic = teamData.representativeTactic
 
   return (
     <div className='space-y-6 pb-8'>
-      {/* 헤더 */}
       <TeamHeader
         teamData={teamData}
         isLeader={isLeader}
@@ -111,10 +87,8 @@ export default function TeamDetail() {
         onSettingsClick={() => alert('팀 설정은 준비 중입니다.')}
       />
 
-      {/* 통계 카드 */}
       <TeamStatsCards teamData={teamData} membersCount={teamData.members.length} />
 
-      {/* 탭 컨텐츠 */}
       <Tabs defaultValue='members' className='space-y-4'>
         <TabsList className='grid grid-cols-3 gap-2'>
           <TabsTrigger value='members'>멤버 관리</TabsTrigger>
@@ -124,13 +98,14 @@ export default function TeamDetail() {
 
         <TabsContent value='members' className='space-y-4'>
           <div className='grid gap-6 md:grid-cols-2'>
-            {/* 멤버 목록 */}
             <TeamMembersList
-              members={teamData.members} // 백엔드 데이터 매핑
+              members={teamData.members} 
               isLeader={isLeader}
               handleKickMember={handleKickMember}
+              sportType={teamData.sportType} 
+              teamName={teamData.name}
+              mainTactic={mainTactic} // ⭐️ [수정완료] 대표 전술 데이터 전달!
             />
-            {/* 가입 대기 목록 (리더에게만 보임) */}
             {isLeader && (
               <PendingRequestsList
                 pendingRequests={teamData.pendingRequests}
@@ -143,19 +118,52 @@ export default function TeamDetail() {
         </TabsContent>
 
         <TabsContent value='tactics'>
-           {/* 전술 탭은 기존 Mock 데이터 유지 (아직 백엔드 없음) */}
-           <div className='flex flex-col items-center justify-center p-12 bg-muted/20 rounded-xl border border-dashed'>
-              <p className='text-muted-foreground mb-4'>서버 전술 연동 준비 중입니다. (Mock Mode)</p>
-              {isLeader && (
-                <Button onClick={() => navigate('/dashboard/tactics', { state: { team: teamData } })}>
-                  전술판으로 이동
+          {mainTactic ? (
+            <div className='space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500'>
+              <div className='flex items-center justify-between'>
+                <div className='flex items-center gap-2'>
+                  <ShieldAlert className='h-5 w-5 text-primary' />
+                  <h3 className='font-bold text-lg'>대표 전술: {mainTactic.name}</h3>
+                </div>
+                <Button 
+                   size='sm' 
+                   onClick={() => navigate('/dashboard/tactics', { state: { team: teamData } })}
+                >
+                  <Pencil className='mr-2 h-4 w-4' /> 전술 관리 / 변경
                 </Button>
-              )}
-           </div>
+              </div>
+
+              <div className='rounded-xl border border-border bg-card p-4 shadow-sm'>
+                 <div className='pointer-events-none'>
+                    <TacticalBoard
+                      boardType={mainTactic.boardType}
+                      positions={mainTactic.positions}
+                      isReadOnly={true}
+                      onPositionChange={() => {}}
+                      draggingId={null}
+                      onDraggingChange={() => {}}
+                    />
+                 </div>
+              </div>
+            </div>
+          ) : (
+            <div className='flex flex-col items-center justify-center p-12 bg-muted/20 rounded-xl border border-dashed text-center animate-in fade-in duration-500'>
+              <div className='w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4'>
+                <ShieldAlert className='w-8 h-8 text-muted-foreground' />
+              </div>
+              <h3 className='text-lg font-bold mb-1'>대표 전술이 없습니다</h3>
+              <p className='text-muted-foreground mb-6 text-sm'>
+                아직 팀의 대표 전술이 설정되지 않았습니다.<br/>
+                전술 관리 페이지에서 전술을 생성하고 대표 전술로 지정해보세요.
+              </p>
+              <Button onClick={() => navigate('/dashboard/tactics', { state: { team: teamData } })}>
+                전술 관리 페이지로 이동
+              </Button>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value='tournaments'>
-           {/* 경기 기록은 아직 데이터가 없으므로 빈 상태 표시 */}
            <div className='text-center p-8 text-muted-foreground'>아직 경기 기록이 없습니다.</div>
         </TabsContent>
       </Tabs>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>Basketball Lineup (Full)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&display=swap');
+
+    /* 공통 */
+    body { margin: 0; height: 100vh; overflow: hidden; background-color: #111; font-family: 'Teko', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+    
+    #player { position: absolute; top: -9999px; left: -9999px; }
+
+    /* 시작 화면 */
+    #start-screen {
+        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.85); z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        cursor: pointer; transition: opacity 0.5s;
+    }
+    #start-btn {
+        padding: 15px 40px; font-size: 40px; font-weight: bold; color: #111;
+        background: #F3CC4F; border: none; border-radius: 5px; cursor: pointer;
+        font-family: 'Teko', sans-serif; text-transform: uppercase;
+        box-shadow: 0 0 20px rgba(243, 204, 79, 0.6); animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+    /* 오버레이 */
+    .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: -1; transition: background 1s; }
+    .fade-out { opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+    .hidden { display: none !important; }
+
+    /* === PHASE 1: 카드 등장 === */
+    #phase1-container { width: 100%; height: 100%; position: relative; perspective: 1000px; display: flex; justify-content: center; align-items: center; }
+    
+    .player-card { 
+        position: absolute; width: 220px; height: 350px; 
+        background: linear-gradient(135deg, #1a1a1a, #2a2a2a); 
+        border: 2px solid #333; border-radius: 10px; 
+        box-shadow: 0 10px 30px rgba(0,0,0,0.8); 
+        display: flex; flex-direction: column; align-items: center; 
+        opacity: 0; transform: translateZ(-500px) rotateY(90deg); 
+        transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+    }
+    .player-card.appear { opacity: 1; transform: translateZ(0) rotateY(0); }
+    
+    .card-photo { width: 100%; height: 65%; background-color: #000; border-bottom: 2px solid #F3CC4F; overflow: hidden; }
+    .card-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .card-info { width: 100%; height: 35%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; }
+    .p-pos { font-size: 32px; font-weight: bold; color: #F3CC4F; line-height: 1; }
+    .p-name { font-size: 24px; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* === PHASE 2: 전술판 === */
+    #tactical-view { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1s; }
+    .court-board { width: 800px; height: 500px; background-color: #D46934; position: relative; border: 5px solid white; box-shadow: 0 0 50px rgba(0,0,0,0.7); overflow: hidden; border-radius: 10px; }
+    
+    .court-lines svg { width: 100%; height: 100%; opacity: 0.6; }
+    
+    .marker { position: absolute; width: 50px; height: 50px; transform: translate(-50%, -50%) scale(0); transition: transform 0.5s ease-out; display: flex; flex-direction: column; align-items: center; }
+    .marker.show { transform: translate(-50%, -50%) scale(1); }
+    
+    .marker-pos-circle { width: 40px; height: 40px; background: #F3CC4F; border: 3px solid #fff; border-radius: 50%; color: #000; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 2; }
+    .marker-name-tag { margin-top: 5px; background: rgba(0,0,0,0.8); color: white; padding: 2px 8px; border-radius: 4px; font-size: 16px; white-space: nowrap; opacity: 0; transform: translateY(-10px); transition: all 0.3s 0.3s; }
+    .marker.show .marker-name-tag { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+    <div id="player"></div>
+
+    <div id="start-screen">
+        <h1 style="color:white; font-size: 60px; margin-bottom: 20px;">STARTING LINEUP</h1>
+        <button id="start-btn">TIP OFF</button>
+    </div>
+
+    <div class="overlay" id="bg-overlay"></div>
+
+    <div id="phase1-container"></div>
+
+    <div id="tactical-view" class="hidden">
+        <div class="court-board">
+            <div class="court-lines">
+                <svg viewBox="0 0 100 60" preserveAspectRatio="none">
+                    <line x1="50" y1="0" x2="50" y2="60" stroke="white" stroke-width="0.5" />
+                    <circle cx="50" cy="30" r="8" stroke="white" stroke-width="0.5" fill="none" />
+                    <path d="M0,15 L0,45 L15,45 L15,15 Z" stroke="white" stroke-width="0.5" fill="none" />
+                    <path d="M100,15 L100,45 L85,45 L85,15 Z" stroke="white" stroke-width="0.5" fill="none" />
+                    <path d="M0,5 Q30,30 0,55" stroke="white" stroke-width="0.5" fill="none" />
+                    <path d="M100,5 Q70,30 100,55" stroke="white" stroke-width="0.5" fill="none" />
+                </svg>
+            </div>
+            <div id="markers-layer"></div>
+        </div>
+        <h1 style="color: white; margin-top: 20px; font-size: 40px; letter-spacing: 2px;">TACTICAL SETUP</h1>
+    </div>
+
+    <script>
+        // 1. URL 데이터 파싱
+        const urlParams = new URLSearchParams(window.location.search);
+        const rawData = urlParams.get('data');
+        let playersData = [];
+        
+        if (rawData) {
+            try { playersData = JSON.parse(decodeURIComponent(rawData)); } 
+            catch (e) { console.error(e); }
+        }
+
+        // 데이터 없으면 기본값
+        if (playersData.length === 0) {
+            playersData = Array(5).fill({ role: "P", name: "Player", x: 50, y: 50 });
+        }
+
+        // 2. 유튜브 API
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        var player; var isPlayerReady = false;
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', { height: '0', width: '0', videoId: 'TRWJb9PjFk0', events: { 'onReady': () => isPlayerReady = true } });
+        }
+
+        // 3. 요소 생성
+        const phase1Container = document.getElementById('phase1-container');
+        const tacticalView = document.getElementById('tactical-view');
+        const overlay = document.getElementById('bg-overlay');
+        const markersLayer = document.getElementById('markers-layer');
+
+        playersData.forEach((p, i) => {
+            // [Phase 1] 카드
+            const card = document.createElement('div');
+            card.className = 'player-card';
+            card.style.left = (15 + i * 16) + '%'; 
+            
+            card.innerHTML = `
+                <div class="card-photo"><img src="https://via.placeholder.com/200x300/333/fff?text=${p.role}"></div>
+                <div class="card-info">
+                    <div class="p-pos">${p.role}</div>
+                    <div class="p-name">${p.name}</div>
+                </div>
+            `;
+            phase1Container.appendChild(card);
+
+            // [Phase 2] 마커 (데이터 연동)
+            const marker = document.createElement('div');
+            marker.className = 'marker';
+            // 리액트에서 오는 x,y는 % 단위이므로 바로 적용
+            marker.style.left = p.x + '%';
+            marker.style.top = p.y + '%';
+            
+            marker.innerHTML = `
+                <div class="marker-pos-circle">${p.role}</div>
+                <div class="marker-name-tag">${p.name}</div>
+            `;
+            markersLayer.appendChild(marker);
+        });
+
+        // 4. 애니메이션 시퀀스
+        document.getElementById('start-btn').addEventListener('click', () => {
+            if (isPlayerReady) { player.setVolume(50); player.playVideo(); }
+            document.getElementById('start-screen').style.opacity = 0;
+            
+            setTimeout(() => {
+                document.getElementById('start-screen').style.display = 'none';
+                startSequence();
+            }, 500);
+        });
+
+        function startSequence() {
+            const cards = document.querySelectorAll('.player-card');
+            
+            // 카드 순차 등장
+            cards.forEach((card, i) => {
+                setTimeout(() => { card.classList.add('appear'); }, i * 800);
+            });
+
+            // 5초 뒤 전술판으로 전환
+            setTimeout(transitionToPhase2, 5000);
+        }
+
+        function transitionToPhase2() {
+            overlay.style.backgroundColor = 'rgba(0,0,0,0.85)';
+            phase1Container.classList.add('fade-out');
+
+            setTimeout(() => {
+                phase1Container.classList.add('hidden');
+                tacticalView.classList.remove('hidden');
+                
+                // Fade In
+                setTimeout(() => { tacticalView.style.opacity = 1; }, 100);
+
+                // 마커 등장
+                const markers = document.querySelectorAll('.marker');
+                markers.forEach((m, i) => {
+                    setTimeout(() => { m.classList.add('show'); }, 500 + (i * 200));
+                });
+            }, 800);
+        }
+    </script>
+</body>
+</html>
