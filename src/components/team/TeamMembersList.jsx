@@ -2,7 +2,7 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar' // AvatarImage 추가
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,17 +22,46 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Users, Crown, MoreHorizontal, Shield, UserMinus, Sparkles } from 'lucide-react'
-import { useState } from 'react'
 
-export function TeamMembersList({ members, isLeader, handleKickMember }) {
-  const [isAnimationDialogOpen, setIsAnimationDialogOpen] = useState(false)
+// ⭐️ [수정완료] props에 mainTactic 추가
+export function TeamMembersList({ members, isLeader, handleKickMember, sportType, teamName, mainTactic }) {
+  
+  const handleShowAnimation = () => {
+    // 1. 대표 전술이 없으면 경고
+    if (!mainTactic || !mainTactic.positions) {
+      alert("⚠️ 대표 전술이 설정되어 있지 않습니다.\n[전술 보드] 탭에서 대표 전술을 먼저 설정해주세요!");
+      return;
+    }
 
-  const handlePurchaseAnimation = () => {
-    // TODO: 서버에 구매 요청
-    console.log('라인업 애니메이션 구매: 500P 차감')
-    setIsAnimationDialogOpen(false)
-    alert('라인업 애니메이션을 구매했습니다!')
-  }
+    // 2. 종목 파일 매핑
+    const type = (sportType || '').toLowerCase();
+    const animationFiles = {
+      lol: 'lol_lineup.html',
+      soccer: 'soccer_lineup.html',
+      basketball: 'basketball_lineup.html'
+    };
+
+    const targetFile = animationFiles[type];
+
+    if (!targetFile) {
+      alert("애니메이션을 제공하지 않는 종목입니다.");
+      return;
+    }
+
+    // 3. ⭐️ 데이터 직렬화 (전술 데이터 -> URL 파라미터)
+    const lineupData = mainTactic.positions.map(p => ({
+      name: p.name || '미정', 
+      role: p.role,          
+      x: p.x,                 
+      y: p.y
+    }));
+
+    const encodedData = encodeURIComponent(JSON.stringify(lineupData));
+    const encodedTeamName = encodeURIComponent(teamName);
+
+    // 4. 새 창 열기 (데이터 전달)
+    window.open(`/animations/${targetFile}?team=${encodedTeamName}&data=${encodedData}`, '_blank');
+  };
 
   return (
     <Card className='border-border bg-card'>
@@ -42,35 +71,20 @@ export function TeamMembersList({ members, isLeader, handleKickMember }) {
             <Users className='h-5 w-5 text-primary' />
             팀원 ({members.length})
           </div>
-          <AlertDialog open={isAnimationDialogOpen} onOpenChange={setIsAnimationDialogOpen}>
-            <AlertDialogTrigger asChild>
-              <Button className='bg-primary text-primary-foreground' size='sm'>
-                <Sparkles className='mr-1 h-4 w-4' />
-                라인업 애니메이션
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>라인업 애니메이션 구매</AlertDialogTitle>
-                <AlertDialogDescription>
-                  라인업 애니메이션 구매 시 <span className='font-bold text-primary'>500P</span>가
-                  차감됩니다.
-                  <br />
-                  구매하시겠습니까?
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={handlePurchaseAnimation}>구매하기</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          
+          <Button 
+            className='bg-primary text-primary-foreground' 
+            size='sm'
+            onClick={handleShowAnimation}
+          >
+            <Sparkles className='mr-1 h-4 w-4' />
+            라인업 보기
+          </Button>
+
         </CardTitle>
       </CardHeader>
       <CardContent className='space-y-2'>
         {members.map((member) => {
-          // ⭐️ [수정 핵심] 백엔드 데이터 구조에 맞춰 user 객체에서 정보 추출
-          // 백엔드 구조: { id, role, position, user: { name, email, avatarUrl } }
           const userName = member.user?.name || '알 수 없음';
           const userInitial = userName[0] || '?';
           const avatarUrl = member.user?.avatarUrl;
@@ -89,7 +103,6 @@ export function TeamMembersList({ members, isLeader, handleKickMember }) {
                 </Avatar>
                 <div>
                   <div className='flex items-center gap-1.5'>
-                    {/* ⭐️ [수정] member.name -> userName 변수 사용 */}
                     <span className='text-sm font-medium text-foreground'>{userName}</span>
                     {member.role === 'leader' && <Crown className='h-3.5 w-3.5 text-[#F3CC4F]' />}
                   </div>
