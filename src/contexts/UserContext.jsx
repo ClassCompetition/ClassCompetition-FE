@@ -33,7 +33,7 @@ export function UserProvider({ children }) {
   // 로그인 함수
   const login = async (email, password) => {
     try {
-      const response = await apiClient.post('/auth/login', { email, password })
+      const response = await apiClient.post('/api/auth/social-login', { email, password })
       if (response.data.success) {
         const { user, token } = response.data.data
         localStorage.setItem('token', token)
@@ -41,9 +41,9 @@ export function UserProvider({ children }) {
         return { success: true }
       }
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.error?.message || '로그인에 실패했습니다.' 
+      return {
+        success: false,
+        message: error.response?.data?.error?.message || '로그인에 실패했습니다.',
       }
     }
   }
@@ -59,9 +59,9 @@ export function UserProvider({ children }) {
         return { success: true }
       }
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.error?.message || '회원가입에 실패했습니다.' 
+      return {
+        success: false,
+        message: error.response?.data?.error?.message || '회원가입에 실패했습니다.',
       }
     }
   }
@@ -80,11 +80,11 @@ export function UserProvider({ children }) {
 
   const socialLogin = async (provider, providerData) => {
     try {
-      const response = await apiClient.post('/auth/social-login', {
+      const response = await apiClient.post('api/auth/social-login', {
         provider,
-        ...providerData // email, name, providerId
+        ...providerData, // email, name, providerId
       })
-      
+
       if (response.data.success) {
         const { user, token } = response.data.data
         localStorage.setItem('token', token)
@@ -92,15 +92,17 @@ export function UserProvider({ children }) {
         return { success: true }
       }
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.error?.message || '소셜 로그인 실패' 
+      return {
+        success: false,
+        message: error.response?.data?.error?.message || '소셜 로그인 실패',
       }
     }
   }
 
   return (
-    <UserContext.Provider value={{ user, loading, login, logout, register, socialLogin, updateUser }}>
+    <UserContext.Provider
+      value={{ user, loading, login, logout, register, socialLogin, updateUser }}
+    >
       {!loading && children}
     </UserContext.Provider>
   )
