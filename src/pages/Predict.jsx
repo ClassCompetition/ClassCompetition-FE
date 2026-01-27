@@ -156,21 +156,14 @@ export default function PredictionsPage() {
 
       // Refresh match stats
       const statsRes = await predictionService.getMatchPredictions(selectedMatch.id)
-      const predictions = statsRes.data.data || []
-      const teamACount = predictions.filter(
-        (p) => p.predictedTeamId === selectedMatch.teamAId,
-      ).length
-      const teamBCount = predictions.filter(
-        (p) => p.predictedTeamId === selectedMatch.teamBId,
-      ).length
-      const total = predictions.length
+      const statsData = statsRes.data.data || {}
 
       setMatchStats((prev) => ({
         ...prev,
         [selectedMatch.id]: {
-          teamAPercent: total > 0 ? Math.round((teamACount / total) * 100) : 50,
-          teamBPercent: total > 0 ? Math.round((teamBCount / total) * 100) : 50,
-          totalBets: total,
+          teamAPercent: statsData.teamAPercent || 50,
+          teamBPercent: statsData.teamBPercent || 50,
+          totalBets: statsData.totalBets || 0,
         },
       }))
 
