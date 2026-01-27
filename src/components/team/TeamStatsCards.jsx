@@ -2,6 +2,15 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Users, Trophy, Target, Gamepad2 } from 'lucide-react'
 
 export function TeamStatsCards({ teamData, membersCount }) {
+  // 안전한 승률 계산 함수
+  const calculateWinRate = () => {
+    // 경기 수가 없거나 0이면 0% 반환
+    if (!teamData.matchCount || teamData.matchCount === 0) return 0;
+    
+    // 승률 계산
+    return Math.round((teamData.wins / teamData.matchCount) * 100);
+  }
+
   return (
     <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
       <Card className='border-border bg-card'>
@@ -43,8 +52,9 @@ export function TeamStatsCards({ teamData, membersCount }) {
             <Gamepad2 className='h-5 w-5 text-[#F3CC4F]' />
           </div>
           <div>
+            {/* ⭐️ 수정된 부분: 안전한 계산 함수 호출 */}
             <p className='text-xl font-bold text-foreground'>
-              {Math.round((teamData.wins / teamData.matchCount) * 100)}%
+              {calculateWinRate()}%
             </p>
             <p className='text-xs text-muted-foreground'>승률</p>
           </div>

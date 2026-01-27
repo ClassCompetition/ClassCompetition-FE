@@ -24,11 +24,11 @@ export function TeamTacticsList({
 
   if (!team) return null
 
-  // 카드 클릭 핸들러
-  // const handleCardClick = (tactic) => {
-  //   // 부모가 정해준 함수를 그대로 호출 (부모가 알아서 읽기 전용 여부를 결정함)
-  //   onOpenTactic(team, tactic.id)
-  // }
+  // 날짜 포맷팅 함수
+  const formatDate = (dateString) => {
+    if (!dateString) return ''
+    return new Date(dateString).toLocaleDateString()
+  }
 
   return (
     <div className='w-full space-y-6 animate-in slide-in-from-right-4 duration-300'>
@@ -43,7 +43,8 @@ export function TeamTacticsList({
               <span className='text-muted-foreground font-normal text-lg'>전술 목록</span>
             </h1>
             <p className='text-muted-foreground text-sm'>
-              {team.sport.toUpperCase()} • 멤버 {team.members.length}명
+              {/* memberCount 사용 */}
+              {team.sport.toUpperCase()} • 멤버 {team.memberCount || team.members?.length || 0}명
             </p>
           </div>
         </div>
@@ -107,10 +108,8 @@ export function TeamTacticsList({
               </div>
 
               <div className='relative'>
-                {/* 1. 배경 그래픽 (썸네일 컴포넌트) */}
-                <TacticThumbnail sport={team.sport} />
+                <TacticThumbnail sport={team.sportType || team.sport} />
 
-                {/* 2. 호버 오버레이 (구경하기/수정하기) */}
                 <div className='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-[1px] p-4'>
                   {isMine ? (
                     <div className='flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#529DCB] shadow-lg'>
@@ -122,7 +121,6 @@ export function TeamTacticsList({
                     </div>
                   )}
 
-                  {/* 리더인 경우 대표 전술 설정 버튼 */}
                   {isLeader && !isRepresentative && (
                     <Button
                       size='sm'
@@ -130,8 +128,7 @@ export function TeamTacticsList({
                       className='h-7 text-[10px] px-2 bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
                       onClick={(e) => {
                         e.stopPropagation()
-                        alert('이 전술이 대표 전술로 설정되었습니다!')
-                        // 실제로는 여기서 서버 API 호출 또는 상위 컴포넌트 핸들러 호출
+                        alert('대표 전술 설정 기능은 준비 중입니다.')
                       }}
                     >
                       <Star className='w-3 h-3 mr-1' /> 대표 전술 설정
@@ -156,7 +153,6 @@ export function TeamTacticsList({
                     </p>
                   </div>
                 </div>
-                {/* 전술 이름 표시 (목업 데이터에 name 추가했으므로) */}
                 {tactic.name && (
                   <p className='text-xs font-medium text-foreground mb-2 truncate'>
                     &quot;{tactic.name}&quot;
@@ -165,7 +161,8 @@ export function TeamTacticsList({
                 <div className='flex items-center justify-between pt-2 border-t border-border/50'>
                   <div className='flex items-center text-xs text-muted-foreground gap-1.5'>
                     <Calendar className='w-3 h-3' />
-                    <span>{tactic.date}</span>
+                    {/* API의 createdAt 사용 */}
+                    <span>{formatDate(tactic.createdAt)}</span>
                   </div>
                 </div>
               </div>
