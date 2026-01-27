@@ -1,311 +1,164 @@
-import { useState, useMemo, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+// src/pages/TeamDetail.jsx
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import apiClient from '@/api/api' // API 연결
+import { useUser } from '@/contexts/UserContext'
+
 import { TeamHeader } from '@/components/team/TeamHeader'
 import { TeamStatsCards } from '@/components/team/TeamStatsCards'
 import { TeamMembersList } from '@/components/team/TeamMembersList'
-import { RecentMatchesList } from '@/components/team/RecentMatchesList'
 import { PendingRequestsList } from '@/components/team/PendingRequestsList'
-import { TacticalBoard } from '@/components/tactics/TacticalBoard'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { RecentMatchesList } from '@/components/team/RecentMatchesList'
 import { TeamTournamentsList } from '@/components/team/TeamTournamentsList'
-import { MOCK_TEAMS, MOCK_MATCHES, MOCK_SAVED_TACTICS } from '@/data/mockData'
-import { useNavigate } from 'react-router-dom'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { Pencil } from 'lucide-react'
+import { Loader2, Pencil } from 'lucide-react'
+
+// (임시) 전술 관련 컴포넌트는 UI 유지를 위해 남겨둠 (추후 연동)
+import { TacticalBoard } from '@/components/tactics/TacticalBoard'
 import { TacticsControls } from '@/components/tactics/TacticsControls'
-import { TeamSettingsDialog } from '@/components/team/TeamSettingsDialog'
+import { MOCK_SAVED_TACTICS } from '@/data/mockData' // 전술은 아직 Mock 사용
 
 export default function TeamDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useUser()
 
-  // 1. URL params로 팀 데이터 찾기 (없으면 기본값 team-1)
-  const initialTeamData = useMemo(() => {
-    return MOCK_TEAMS.find((t) => t.id === id) || MOCK_TEAMS[0]
-  }, [id])
-
-  const [members, setMembers] = useState(initialTeamData.members)
-  const [pendingRequests, setPendingRequests] = useState(initialTeamData.pendingRequests || [])
-  const [inviteCode, setInviteCode] = useState(initialTeamData.inviteCode)
-  const [copiedCode, setCopiedCode] = useState(false)
+  const [teamData, setTeamData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  
+  // 상태 관리
   const [isRegenerating, setIsRegenerating] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
 
-  // [수정] 팀 정보 관리를 위한 state (이름 등)
-  const [currentTeamData, setCurrentTeamData] = useState(initialTeamData)
-
-  // [설정 다이얼로그 상태]
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  // 1. 팀 상세 정보 불러오기
+  const fetchTeamDetail = async () => {
+    try {
+      const response = await apiClient.get(`/teams/${id}`)
+      if (response.data.success) {
+        setTeamData(response.data.data)
+      }
+    } catch (err) {
+      console.error(err)
+      setError('팀 정보를 불러올 수 없습니다.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    setCurrentTeamData(initialTeamData)
-  }, [initialTeamData])
+    fetchTeamDetail()
+  }, [id])
 
-  // 3. 팀 전술 목록 가져오기 (팀 멤버가 생성한 전술들)
-  const teamTactics = useMemo(() => {
-    const memberIds = initialTeamData.members.map((m) => m.id)
-    return MOCK_SAVED_TACTICS.filter((t) => {
-      // 실제로는 teamId로 필터링하겠지만, Mock에서는 멤버 ID나 대표 전술 ID로 판단
-      return (
-        t.id === initialTeamData.representativeTacticId ||
-        memberIds.some((mid) => mid === t.creatorId) // (주의: mockData의 creatorId는 number, member.id는 string일 수 있음. 타입 주의)
-      )
-    })
-  }, [initialTeamData])
+  // 2. 가입 승인 핸들러
+  const handleApproveRequest = async (requestId) => {
+    try {
+      await apiClient.post(`/teams/${id}/approve/${requestId}`)
+      fetchTeamDetail() // 목록 새로고침
+    } catch (err) {
+      alert('승인 처리에 실패했습니다.')
+    }
+  }
 
-  // [상태] 선택된 전술 ID (초기값: 대표 전술)
-  const [selectedTacticId, setSelectedTacticId] = useState(
-    initialTeamData.representativeTacticId || (teamTactics[0]?.id ?? null),
-  )
+  // 3. 가입 거절 핸들러
+  const handleRejectRequest = async (requestId) => {
+    if (!confirm('정말 거절하시겠습니까?')) return
+    try {
+      await apiClient.post(`/teams/${id}/reject/${requestId}`)
+      fetchTeamDetail() // 목록 새로고침
+    } catch (err) {
+      alert('거절 처리에 실패했습니다.')
+    }
+  }
 
-  // 2. 해당 팀의 최근 경기 기록 가져오기
-  const teamMatches = MOCK_MATCHES[initialTeamData.id] || []
+  // 4. 멤버 강퇴 핸들러 (추가 구현 필요 시)
+  const handleKickMember = async (memberId) => {
+    alert('멤버 강퇴 기능은 준비 중입니다.')
+  }
 
-  const isLeader = initialTeamData.currentUserRole === 'leader'
-
+  // 초대 코드 복사
   const copyInviteCode = () => {
-    navigator.clipboard.writeText(inviteCode)
+    if (!teamData?.inviteCode) return
+    navigator.clipboard.writeText(teamData.inviteCode)
     setCopiedCode(true)
     setTimeout(() => setCopiedCode(false), 2000)
   }
 
+  // 초대 코드 재발급 (UI만 구현, 실제 API는 추후 연결)
   const regenerateInviteCode = () => {
     setIsRegenerating(true)
-    setTimeout(() => {
-      setInviteCode(`Code${Math.random().toString(36).substring(2, 8).toUpperCase()}`)
-      setIsRegenerating(false)
-    }, 1000)
+    setTimeout(() => setIsRegenerating(false), 1000)
+    alert('초대 코드 재발급 기능은 준비 중입니다.')
   }
 
-  const handleKickMember = (memberId) => {
-    setMembers((prev) => prev.filter((m) => m.id !== memberId))
-  }
+  if (loading) return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin" /></div>
+  if (error || !teamData) return <div className="p-10 text-center text-red-500">{error || '팀을 찾을 수 없습니다.'}</div>
 
-  const handleRejectRequest = (requestId) => {
-    setPendingRequests((prev) => prev.filter((r) => r.id !== requestId))
-  }
-
-  // 팀 설정 업데이트 핸들러
-  const handleUpdateTeam = (updates) => {
-    // 1. 팀 이름/설명 업데이트
-    setCurrentTeamData((prev) => ({
-      ...prev,
-      name: updates.name || prev.name,
-      description: updates.description !== undefined ? updates.description : prev.description,
-    }))
-
-    // 2. 멤버 포지션 업데이트
-    if (updates.members) {
-      setMembers(updates.members)
-    }
-  }
-
-  const handleApproveRequest = (requestId) => {
-    const request = pendingRequests.find((r) => r.id === requestId)
-    if (request) {
-      setMembers((prev) => [
-        ...prev,
-        {
-          id: `new-${Date.now()}`,
-          name: request.name,
-          role: 'member',
-          position: request.position,
-          joinedAt: new Date().toLocaleDateString('ko-KR', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-          }),
-        },
-      ])
-      setPendingRequests((prev) => prev.filter((r) => r.id !== requestId))
-    }
-  }
+  const isLeader = teamData.currentUserRole === 'leader'
 
   return (
     <div className='space-y-6 pb-8'>
+      {/* 헤더 */}
       <TeamHeader
-        teamData={currentTeamData} // 수정된 데이터 전달
+        teamData={teamData}
         isLeader={isLeader}
-        inviteCode={inviteCode}
+        inviteCode={teamData.inviteCode}
         copiedCode={copiedCode}
         isRegenerating={isRegenerating}
         copyInviteCode={copyInviteCode}
         regenerateInviteCode={regenerateInviteCode}
-        onSettingsClick={() => setIsSettingsOpen(true)}
+        onSettingsClick={() => alert('팀 설정은 준비 중입니다.')}
       />
 
-      <TeamSettingsDialog
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        teamData={currentTeamData}
-        members={members}
-        onUpdateTeam={handleUpdateTeam}
-      />
+      {/* 통계 카드 */}
+      <TeamStatsCards teamData={teamData} membersCount={teamData.members.length} />
 
-      <TeamStatsCards teamData={initialTeamData} membersCount={members.length} />
+      {/* 탭 컨텐츠 */}
       <Tabs defaultValue='members' className='space-y-4'>
         <TabsList className='grid grid-cols-3 gap-2'>
-          <TabsTrigger
-            className='data-[state=active]:bg-white data-[state=active]:text-black'
-            value='members'
-          >
-            멤버 관리
-          </TabsTrigger>
-          <TabsTrigger
-            className='data-[state=active]:bg-white data-[state=active]:text-black'
-            value='tactics'
-          >
-            전술 보드
-          </TabsTrigger>
-          <TabsTrigger
-            className='data-[state=active]:bg-white data-[state=active]:text-black'
-            value='tournaments'
-          >
-            최근 경기
-          </TabsTrigger>
+          <TabsTrigger value='members'>멤버 관리</TabsTrigger>
+          <TabsTrigger value='tactics'>전술 보드</TabsTrigger>
+          <TabsTrigger value='tournaments'>최근 경기</TabsTrigger>
         </TabsList>
 
         <TabsContent value='members' className='space-y-4'>
           <div className='grid gap-6 md:grid-cols-2'>
+            {/* 멤버 목록 */}
             <TeamMembersList
-              members={members}
+              members={teamData.members} // 백엔드 데이터 매핑
               isLeader={isLeader}
               handleKickMember={handleKickMember}
             />
-            <PendingRequestsList
-              pendingRequests={pendingRequests}
-              isLeader={isLeader}
-              handleRejectRequest={handleRejectRequest}
-              handleApproveRequest={handleApproveRequest}
-            />
+            {/* 가입 대기 목록 (리더에게만 보임) */}
+            {isLeader && (
+              <PendingRequestsList
+                pendingRequests={teamData.pendingRequests}
+                isLeader={isLeader}
+                handleRejectRequest={handleRejectRequest}
+                handleApproveRequest={handleApproveRequest}
+              />
+            )}
           </div>
         </TabsContent>
 
         <TabsContent value='tactics'>
-          {(() => {
-            const selectedTactic = MOCK_SAVED_TACTICS.find((t) => t.id === selectedTacticId)
-
-            if (!selectedTactic) {
-              return (
-                <div className='flex flex-col items-center justify-center p-12 bg-muted/20 rounded-xl border border-dashed'>
-                  <p className='text-muted-foreground mb-4'>등록된 팀 전술이 없습니다.</p>
-                  {isLeader && (
-                    <Button
-                      onClick={() =>
-                        navigate('/dashboard/tactics', {
-                          state: { teamId: initialTeamData.id, team: initialTeamData },
-                        })
-                      }
-                    >
-                      전술 생성하러 가기
-                    </Button>
-                  )}
-                </div>
-              )
-            }
-
-            return (
-              <div className='space-y-6'>
-                {/* 1. 전술 탭 (서브 탭) */}
-                <div className='flex flex-wrap gap-2 pb-2 overflow-x-auto'>
-                  {teamTactics.map((tactic) => {
-                    const isRep = tactic.id === initialTeamData.representativeTacticId
-                    const isSelected = tactic.id === selectedTacticId
-                    return (
-                      <Button
-                        key={tactic.id}
-                        variant={isSelected ? 'default' : 'outline'}
-                        size='sm'
-                        onClick={() => setSelectedTacticId(tactic.id)}
-                        className={`rounded-full ${
-                          isSelected
-                            ? 'bg-[#529DCB] hover:bg-[#4186B0] text-white'
-                            : 'bg-white hover:bg-gray-100 hover:text-gray-700 text-gray-700'
-                        }`}
-                      >
-                        {isRep && <span className='mr-1 text-yellow-400'>★</span>}
-                        {tactic.name}
-                      </Button>
-                    )
-                  })}
-                </div>
-
-                {/* 2. 전술 내용 (컨트롤 + 보드) */}
-                <div className='grid gap-6 lg:grid-cols-3'>
-                  {/* 왼쪽: 컨트롤 패널 (읽기 전용 라인업 표시) */}
-                  <TacticsControls
-                    mode='team'
-                    boardType={selectedTactic.boardType}
-                    isPublic={selectedTactic.isPublic}
-                    positions={selectedTactic.positions || []}
-                    teamMembers={initialTeamData.members}
-                    isReadOnly={true}
-                    onBoardTypeChange={() => {}}
-                    onPublicChange={() => {}}
-                    onPlayerUpdate={() => {}}
-                    isTeamMode={true}
-                  />
-
-                  {/* 오른쪽: 전술 보드 */}
-                  <div className='lg:col-span-2'>
-                    <div className='flex justify-between items-center mb-4'>
-                      <div>
-                        <h3 className='font-bold text-lg flex items-center gap-2'>
-                          {selectedTactic.name}
-                          {selectedTactic.id === initialTeamData.representativeTacticId && (
-                            <span className='px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 text-xs font-bold'>
-                              대표 전술
-                            </span>
-                          )}
-                        </h3>
-                        <p className='text-sm text-muted-foreground'>
-                          Created by {selectedTactic.creatorName}
-                        </p>
-                      </div>
-
-                      <Button
-                        variant='outline'
-                        onClick={() =>
-                          navigate('/dashboard/tactics', {
-                            state: { teamId: initialTeamData.id, team: initialTeamData },
-                          })
-                        }
-                      >
-                        <Pencil className='w-4 h-4 mr-2' />
-                        전술 수정하기
-                      </Button>
-                    </div>
-
-                    <div className='max-w-2xl mx-auto'>
-                      <TacticalBoard
-                        boardType={selectedTactic.boardType}
-                        positions={selectedTactic.positions || []}
-                        isReadOnly={true}
-                        onPositionChange={() => {}}
-                        draggingId={null}
-                        onDraggingChange={() => {}}
-                        onPlayerClick={() => {}}
-                        isPositionLocked={true}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )
-          })()}
+           {/* 전술 탭은 기존 Mock 데이터 유지 (아직 백엔드 없음) */}
+           <div className='flex flex-col items-center justify-center p-12 bg-muted/20 rounded-xl border border-dashed'>
+              <p className='text-muted-foreground mb-4'>서버 전술 연동 준비 중입니다. (Mock Mode)</p>
+              {isLeader && (
+                <Button onClick={() => navigate('/dashboard/tactics', { state: { team: teamData } })}>
+                  전술판으로 이동
+                </Button>
+              )}
+           </div>
         </TabsContent>
 
-        <TabsContent value='tournaments' className='space-y-6'>
-          {/* A. 최근 경기 (최대 3개) */}
-          <RecentMatchesList matches={teamMatches} teamId={initialTeamData.id} />
-
-          {/* B. 참가중인 대회 (리스트) */}
-          <TeamTournamentsList teamId={initialTeamData.id} />
+        <TabsContent value='tournaments'>
+           {/* 경기 기록은 아직 데이터가 없으므로 빈 상태 표시 */}
+           <div className='text-center p-8 text-muted-foreground'>아직 경기 기록이 없습니다.</div>
         </TabsContent>
       </Tabs>
-
-      <div className='grid gap-6 xl:grid-cols-2'>
-        <div></div>
-      </div>
     </div>
   )
 }

@@ -1,11 +1,14 @@
+// src/pages/TeamCreate.jsx
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import apiClient from '@/api/api' // API 클라이언트
+
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { ArrowLeft, Gamepad2, Target, Trophy, CheckCircle, Copy, Check } from 'lucide-react'
+import { ArrowLeft, Gamepad2, Target, Trophy, CheckCircle, Copy, Check, Loader2 } from 'lucide-react'
 import { Textarea } from '@/components/ui/textarea'
 
 const sportTypes = [
@@ -21,43 +24,36 @@ const sportTypes = [
   { id: 'basketball', name: '농구', description: '5v5 코트 스포츠', icon: Trophy, maxMembers: 12 },
 ]
 
-const CURRENT_USER_ID = '1' // 임시 유저 ID
-
 export default function TeamCreate() {
   const navigate = useNavigate()
   const [teamName, setTeamName] = useState('')
   const [description, setDescription] = useState('')
   const [selectedSport, setSelectedSport] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [createdTeam, setCreatedTeam] = useState(null) // 생성된 팀 정보 저장
+  const [createdTeam, setCreatedTeam] = useState(null) // 생성된 팀 정보 (초대코드 포함)
   const [isCopied, setIsCopied] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setIsLoading(true)
 
-    // 랜덤 참가 코드 생성 (예: LOL8X92)
-    const randomCode = Math.random().toString(36).substring(2, 7).toUpperCase()
-    const inviteCode = `${selectedSport === 'lol' ? 'LOL' : selectedSport === 'soccer' ? 'SOC' : 'ACE'}${randomCode}`
+    try {
+      // POST /api/teams 호출
+      const response = await apiClient.post('/teams', {
+        name: teamName,
+        description: description,
+        sportType: selectedSport, // 백엔드에서 기대하는 필드명
+      })
 
-    // 2. 전송할 데이터 구성 (팀장 정보 포함)
-    const newTeamData = {
-      name: teamName,
-      description: description,
-      sport: selectedSport,
-      inviteCode: inviteCode, // 생성된 코드 포함
-      leaderId: CURRENT_USER_ID,
-      members: [CURRENT_USER_ID],
-      createdAt: new Date().toISOString(),
+      if (response.data.success) {
+        setCreatedTeam(response.data.data) // 서버에서 생성된 팀 정보(inviteCode 포함) 저장
+      }
+    } catch (error) {
+      console.error('팀 생성 실패:', error)
+      alert(error.response?.data?.error?.message || '팀 생성 중 오류가 발생했습니다.')
+    } finally {
+      setIsLoading(false)
     }
-
-    console.log('Creating team with data:', newTeamData)
-
-    // API 호출 시뮬레이션
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    setCreatedTeam(newTeamData) // 성공 화면으로 전환
-    setIsLoading(false)
   }
 
   const handleCopyCode = () => {
@@ -69,7 +65,7 @@ export default function TeamCreate() {
 
   const selectedSportData = sportTypes.find((s) => s.id === selectedSport)
 
-  // 성공 화면 렌더링
+  // 성공 화면 (초대 코드 표시)
   if (createdTeam) {
     return (
       <div className='mx-auto max-w-md space-y-8 py-10 text-center'>
@@ -110,10 +106,12 @@ export default function TeamCreate() {
         </Card>
 
         <div className='flex flex-col gap-3'>
-          <Button className='w-full' size='lg' onClick={() => navigate('/dashboard/teams')}>
+          <Button className='w-full' size='lg' onClick={() => navigate(`/dashboard/teams/${createdTeam.id}`)}>
+            팀 상세 페이지로 이동
+          </Button>
+          <Button variant='outline' className='w-full' onClick={() => navigate('/dashboard/teams')}>
             팀 목록으로 이동
           </Button>
-          {/* 실제로는 생성된 팀 ID로 이동해야 하지만, 여기선 목록으로 안내 */}
         </div>
       </div>
     )
@@ -211,7 +209,13 @@ export default function TeamCreate() {
                 className='flex-1 bg-primary text-primary-foreground hover:bg-primary/90'
                 disabled={!teamName || !selectedSport || isLoading}
               >
-                {isLoading ? '생성 중...' : '팀 만들기'}
+                {isLoading ? (
+                  <>
+                    <Loader2 className='mr-2 h-4 w-4 animate-spin' /> 생성 중...
+                  </>
+                ) : (
+                  '팀 만들기'
+                )}
               </Button>
             </div>
           </CardContent>
