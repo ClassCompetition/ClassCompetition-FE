@@ -1,19 +1,42 @@
+import { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Play, Users, Plus } from 'lucide-react'
-
-import { MOCK_TEAMS } from '@/data/mockData'
-
-// 목업 데이터: 현재 유저가 속한 팀만 필터링 (간략화된 로직)
-const myTeams = MOCK_TEAMS.filter(
-  (team) => team.currentUserRole === 'leader' || team.currentUserRole === 'member',
-)
+import { Play, Users, Plus, Loader2 } from 'lucide-react'
+import apiClient from '@/api/api' // API 연결
 
 export function TacticsHub({
   onNavigateSandbox,
-  onViewTeamTactics, // (1) 팀 카드 클릭 시: 전술 목록 화면으로 이동
-  onCreateNewTactic, // (2) 버튼 클릭 시: 곧바로 새 전술판 열기
+  onViewTeamTactics,
+  onCreateNewTactic,
 }) {
+  const [myTeams, setMyTeams] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  // 내 팀 목록 불러오기
+  useEffect(() => {
+    const fetchMyTeams = async () => {
+      try {
+        const response = await apiClient.get('/teams')
+        if (response.data.success) {
+          setMyTeams(response.data.data)
+        }
+      } catch (error) {
+        console.error('팀 목록 로딩 실패:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchMyTeams()
+  }, [])
+
+  if (loading) {
+    return (
+      <div className='flex h-[50vh] w-full items-center justify-center'>
+        <Loader2 className='h-8 w-8 animate-spin text-primary' />
+      </div>
+    )
+  }
+
   return (
     <div className='w-full mr-auto space-y-8 animate-in fade-in duration-500'>
       {/* 헤더 섹션 */}
@@ -22,7 +45,7 @@ export function TacticsHub({
         <p className='text-muted-foreground'>팀 전술을 계획하고 공유하세요.</p>
       </div>
 
-      {/* 연습 모드 (기존 동일) */}
+      {/* 연습 모드 */}
       <Card
         className='w-full relative overflow-hidden p-8 border-2 cursor-pointer transition-all hover:shadow-xl group'
         style={{ borderColor: '#529DCB' }}
@@ -51,46 +74,55 @@ export function TacticsHub({
           <Users className='w-5 h-5' /> My Teams
         </h2>
 
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
-          {myTeams.map((team) => (
-            <Card
-              key={team.id}
-              className='p-6 cursor-pointer hover:border-[#529DCB] hover:shadow-md transition-all group relative'
-              // 1. 카드 전체 클릭 -> 전술 목록 보기
-              onClick={() => onViewTeamTactics(team)}
-            >
-              <div className='flex items-start justify-between mb-4'>
-                <div className='w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-2xl group-hover:bg-[#529DCB]/10 transition-colors'>
-                  {team.sportType === 'soccer'
-                    ? '⚽'
-                    : team.sportType === 'lol'
-                      ? '🎮'
-                      : team.sportType === 'futsal'
-                        ? '⚽'
-                        : '🏀'}
-                </div>
-                <div className='px-2 py-1 rounded bg-muted text-xs font-medium text-muted-foreground uppercase'>
-                  {team.sport}
-                </div>
-              </div>
-
-              <h3 className='text-lg font-bold mb-1'>{team.name}</h3>
-              <p className='text-sm text-muted-foreground mb-4'>멤버 {team.members.length}명</p>
-
-              <Button
-                variant='outline'
-                className='w-full group-hover:text-[#529DCB] hover:text-white group-hover:border-[#529DCB]'
-                // 2. 버튼 클릭 -> 이벤트 전파 막고(stopPropagation) 바로 새 전술 만들기
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onCreateNewTactic(team)
-                }}
+        {myTeams.length === 0 ? (
+          <div className='text-center py-10 border rounded-lg bg-muted/20 text-muted-foreground'>
+            아직 소속된 팀이 없습니다.
+          </div>
+        ) : (
+          <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
+            {myTeams.map((team) => (
+              <Card
+                key={team.id}
+                className='p-6 cursor-pointer hover:border-[#529DCB] hover:shadow-md transition-all group relative'
+                // 1. 카드 전체 클릭 -> 전술 목록 보기
+                onClick={() => onViewTeamTactics(team)}
               >
-                <Plus className='w-4 h-4 mr-2' />새 전술 만들기
-              </Button>
-            </Card>
-          ))}
-        </div>
+                <div className='flex items-start justify-between mb-4'>
+                  <div className='w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-2xl group-hover:bg-[#529DCB]/10 transition-colors'>
+                    {team.sportType === 'soccer'
+                      ? '⚽'
+                      : team.sportType === 'lol'
+                        ? '🎮'
+                        : team.sportType === 'futsal'
+                          ? '⚽'
+                          : '🏀'}
+                  </div>
+                  <div className='px-2 py-1 rounded bg-muted text-xs font-medium text-muted-foreground uppercase'>
+                    {team.sport}
+                  </div>
+                </div>
+
+                <h3 className='text-lg font-bold mb-1'>{team.name}</h3>
+                <p className='text-sm text-muted-foreground mb-4'>
+                  {/* memberCount는 백엔드 teamController의 getMyTeams에서 제공 */}
+                  멤버 {team.memberCount}명
+                </p>
+
+                <Button
+                  variant='outline'
+                  className='w-full group-hover:text-[#529DCB] hover:text-white group-hover:border-[#529DCB]'
+                  // 2. 버튼 클릭 -> 이벤트 전파 막고 바로 새 전술 만들기
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onCreateNewTactic(team)
+                  }}
+                >
+                  <Plus className='w-4 h-4 mr-2' />새 전술 만들기
+                </Button>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
