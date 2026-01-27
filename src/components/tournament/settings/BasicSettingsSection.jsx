@@ -2,13 +2,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Settings, Lock, Calendar } from 'lucide-react'
+import { Settings, Lock, CalendarIcon } from 'lucide-react'
+import { Calendar } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Button } from '@/components/ui/button'
+import { format } from 'date-fns'
+import { ko } from 'date-fns/locale'
+import { cn } from '@/lib/utils'
 
 export function BasicSettingsSection({
   name,
   setName,
-  location,
-  setLocation,
+
   announcement,
   setAnnouncement,
   startDate,
@@ -45,20 +50,6 @@ export function BasicSettingsSection({
               className='rounded-xl border-[#E5E7EB]'
             />
           </div>
-          <div className='space-y-2'>
-            <Label htmlFor='location' className='text-sm font-medium text-[#111827]'>
-              장소
-            </Label>
-            <Input
-              id='location'
-              value={location}
-              onChange={(e) => {
-                setLocation(e.target.value)
-                handleChange()
-              }}
-              className='rounded-xl border-[#E5E7EB]'
-            />
-          </div>
         </div>
 
         <div className='space-y-2'>
@@ -79,43 +70,64 @@ export function BasicSettingsSection({
 
         <div className='grid gap-6 lg:grid-cols-2'>
           <div className='space-y-2'>
-            <Label htmlFor='startDate' className='text-sm font-medium text-[#111827]'>
-              시작일
-            </Label>
-            <div className='relative'>
-              <Calendar className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]' />
-              <Input
-                id='startDate'
-                type='date'
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value)
-                  handleChange()
-                }}
-                className='rounded-xl border-[#E5E7EB] pl-10'
-              />
-            </div>
+            <Label className='text-sm font-medium text-[#111827]'>시작일</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant='outline'
+                  className={cn(
+                    'w-full justify-start text-left font-normal border-[#E5E7EB] rounded-xl',
+                    !startDate && 'text-muted-foreground',
+                  )}
+                >
+                  <CalendarIcon className='mr-2 h-4 w-4' />
+                  {startDate ? format(startDate, 'PPP', { locale: ko }) : '날짜 선택'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className='w-auto p-0'>
+                <Calendar
+                  mode='single'
+                  selected={startDate}
+                  onSelect={(date) => {
+                    setStartDate(date)
+                    handleChange()
+                  }}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
             <p className='text-xs text-[#6B7280]'>
               일정 변경 시 기존 경기 일정에 영향을 줄 수 있습니다.
             </p>
           </div>
           <div className='space-y-2'>
-            <Label htmlFor='endDate' className='text-sm font-medium text-[#111827]'>
-              종료일
-            </Label>
-            <div className='relative'>
-              <Calendar className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]' />
-              <Input
-                id='endDate'
-                type='date'
-                value={endDate}
-                onChange={(e) => {
-                  setEndDate(e.target.value)
-                  handleChange()
-                }}
-                className='rounded-xl border-[#E5E7EB] pl-10'
-              />
-            </div>
+            <Label className='text-sm font-medium text-[#111827]'>종료일</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant='outline'
+                  className={cn(
+                    'w-full justify-start text-left font-normal border-[#E5E7EB] rounded-xl',
+                    !endDate && 'text-muted-foreground',
+                  )}
+                >
+                  <CalendarIcon className='mr-2 h-4 w-4' />
+                  {endDate ? format(endDate, 'PPP', { locale: ko }) : '날짜 선택'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className='w-auto p-0'>
+                <Calendar
+                  mode='single'
+                  selected={endDate}
+                  onSelect={(date) => {
+                    setEndDate(date)
+                    handleChange()
+                  }}
+                  initialFocus
+                  disabled={(date) => (startDate ? date < startDate : false)}
+                />
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 

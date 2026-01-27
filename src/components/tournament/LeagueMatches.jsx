@@ -11,7 +11,13 @@ import { cn } from '@/lib/utils'
  * @param {Function} props.onMatchClick - 경기 클릭 핸들러
  * @param {string} props.userTeamId - 현재 사용자의 팀 ID (하이라이트용)
  */
-export function LeagueMatches({ matches = [], onMatchClick, userTeamId }) {
+export function LeagueMatches({
+  matches = [],
+  onMatchClick,
+  userTeamId,
+  isManager,
+  onResultClick,
+}) {
   if (!matches || matches.length === 0) {
     return <div className='text-center py-10 text-muted-foreground'>예정된 경기가 없습니다.</div>
   }
@@ -140,7 +146,20 @@ export function LeagueMatches({ matches = [], onMatchClick, userTeamId }) {
 
                   {/* 하단 액션 버튼 */}
                   {!isMatchDone && (
-                    <div className='mt-3 pt-3 border-t flex justify-end'>
+                    <div className='mt-3 pt-3 border-t flex justify-end gap-2'>
+                      {isManager && (
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          className='text-xs h-7'
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onResultClick?.(match)
+                          }}
+                        >
+                          결과 입력
+                        </Button>
+                      )}
                       <Button
                         size='sm'
                         variant={isMatchLive ? 'default' : 'outline'}

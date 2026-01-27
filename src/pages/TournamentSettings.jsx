@@ -1,26 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { tournamentService } from '@/api'
 import { Badge } from '@/components/ui/badge'
-import {
-  ArrowLeft,
-  Settings,
-  Users,
-  GitBranch,
-  FileText,
-  Vote,
-  Shield,
-  AlertTriangle,
-  Loader2,
-} from 'lucide-react'
+import { ArrowLeft, Settings, Users, GitBranch, Loader2 } from 'lucide-react'
+import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { BasicSettingsSection } from '@/components/tournament/settings/BasicSettingsSection'
 import { TeamManagementSection } from '@/components/tournament/settings/TeamManagementSection'
 import { BracketOperationsSection } from '@/components/tournament/settings/BracketOperationsSection'
-import { RulesSection } from '@/components/tournament/settings/RulesSection'
-import { PredictionSection } from '@/components/tournament/settings/PredictionSection'
-import { PermissionsSection } from '@/components/tournament/settings/PermissionsSection'
-import { DangerZoneSection } from '@/components/tournament/settings/DangerZoneSection'
 import { SettingsStickyFooter } from '@/components/tournament/settings/SettingsStickyFooter'
 
 const tournamentStatusConfig = {
@@ -37,14 +24,11 @@ const sections = [
   { id: 'basic', label: '기본', icon: Settings },
   { id: 'teams', label: '참가팀', icon: Users },
   { id: 'bracket', label: '대진/리그', icon: GitBranch },
-  { id: 'rules', label: '결과/규칙', icon: FileText },
-  { id: 'prediction', label: '승부예측', icon: Vote },
-  { id: 'permissions', label: '권한', icon: Shield },
-  { id: 'danger', label: '위험', icon: AlertTriangle },
 ]
 
 export default function TournamentSettings() {
-  const { id } = useParams() // ⭐ URL에서 대회 ID 가져오기
+  const { id } = useParams()
+  const navigate = useNavigate()
   const [activeSection, setActiveSection] = useState('basic')
   const [hasChanges, setHasChanges] = useState(false)
   const [lastSaved, setLastSaved] = useState('--:--')
@@ -57,31 +41,16 @@ export default function TournamentSettings() {
 
   // Form states
   const [name, setName] = useState('')
-  const [location, setLocation] = useState('')
   const [announcement, setAnnouncement] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [targetTeamCount, setTargetTeamCount] = useState('') // NEW: 목표 참가 팀 수
+  const [groupCount, setGroupCount] = useState('') // NEW: 조 개수
   const [bracketGeneration, setBracketGeneration] = useState('random')
   const [byeEnabled, setByeEnabled] = useState(true)
   const [matchFormat, setMatchFormat] = useState('bo3')
   const [scoreType, setScoreType] = useState('set')
-  const [resultPermission, setResultPermission] = useState('admin')
-  const [adminConfirmRequired, setAdminConfirmRequired] = useState(true)
-  const [resultEditHours, setResultEditHours] = useState(24)
-  const [forfeitAutoScore, setForfeitAutoScore] = useState(true)
-  const [predictionEnabled, setPredictionEnabled] = useState(true)
-  const [predictionCloseMinutes, setPredictionCloseMinutes] = useState(30)
-  const [minBetPoints, setMinBetPoints] = useState(10)
-  const [maxBetPoints, setMaxBetPoints] = useState(1000)
-  const [oddsType, setOddsType] = useState('participation')
-  const [refundOnCancel, setRefundOnCancel] = useState(true)
-  const [maxPredictionChanges, setMaxPredictionChanges] = useState(3)
-  const [registrationDeadline, setRegistrationDeadline] = useState('')
-  const [minTeams, setMinTeams] = useState(4)
-  const [maxTeams, setMaxTeams] = useState(16)
   const [teams, setTeams] = useState([])
-  const [admins, setAdmins] = useState([])
-  const [deleteConfirmText, setDeleteConfirmText] = useState('')
 
   // ⭐ API에서 대회 데이터 로드
   useEffect(() => {
@@ -94,14 +63,20 @@ export default function TournamentSettings() {
         const data = response.data.data
 
         setTournamentData(data)
+        setTeams(data.participants || [])
 
         // Form states 초기화
         setName(data.name || '')
-        setLocation(data.location || '')
-        setAnnouncement(data.announcement || '')
-        setStartDate(data.startDate ? data.startDate.split('T')[0] : '')
-        setEndDate(data.endDate ? data.endDate.split('T')[0] : '')
-        // TODO: 다른 필드들도 백엔드에서 가져오면 여기서 설정
+        setAnnouncement(data.description || '') // Load description as announcement
+        setStartDate(data.startDate ? new Date(data.startDate) : undefined)
+        setEndDate(data.endDate ? new Date(data.endDate) : undefined)
+        setTargetTeamCount(data.targetTeamCount || '') // Load targetTeamCount
+        setGroupCount(data.groupCount || '') // Load groupCount
+
+        // Other settings...
+        setMatchFormat(data.matchFormat || 'bo3')
+        setScoreType(data.scoreType || 'set')
+        // ... (Make sure to load other settings if backend provides them)
       } catch (err) {
         console.error('Failed to fetch tournament:', err)
         setError(err.response?.data?.error?.message || '대회 정보를 불러오는데 실패했습니다.')
@@ -125,11 +100,15 @@ export default function TournamentSettings() {
       // ⭐ 실제 API 호출
       await tournamentService.updateSettings(id, {
         name,
-        location,
-        announcement,
-        startDate,
-        endDate,
-        // TODO: 다른 필드들도 추가
+        // location removed as it's not in schema
+        description: announcement, // Map announcement to description
+        startDate: startDate ? format(startDate, 'yyyy-MM-dd') : null,
+        endDate: endDate ? format(endDate, 'yyyy-MM-dd') : null,
+        targetTeamCount: targetTeamCount ? parseInt(targetTeamCount) : null,
+        groupCount: groupCount ? parseInt(groupCount) : null,
+        matchFormat,
+        scoreType,
+        // ... include other settings that are editable
       })
 
       setHasChanges(false)
@@ -140,6 +119,7 @@ export default function TournamentSettings() {
         }),
       )
       alert('설정이 저장되었습니다!')
+      navigate(`/dashboard/tournaments/${id}`)
     } catch (err) {
       console.error('Failed to save settings:', err)
       alert(err.response?.data?.error?.message || '저장에 실패했습니다.')
@@ -233,7 +213,14 @@ export default function TournamentSettings() {
               </div>
               <p className='mt-1 text-sm text-[#6B7280]'>
                 {tournamentData.name} · {tournamentData.sport} · {tournamentData.format} ·{' '}
-                {tournamentData.startDate} ~ {tournamentData.endDate}
+                {/* 날짜 포맷팅 적용 */}
+                {tournamentData.startDate
+                  ? new Date(tournamentData.startDate).toISOString().split('T')[0]
+                  : ''}
+                {' ~ '}
+                {tournamentData.endDate
+                  ? new Date(tournamentData.endDate).toISOString().split('T')[0]
+                  : ''}
               </p>
             </div>
           </div>
@@ -269,8 +256,6 @@ export default function TournamentSettings() {
             <BasicSettingsSection
               name={name}
               setName={setName}
-              location={location}
-              setLocation={setLocation}
               announcement={announcement}
               setAnnouncement={setAnnouncement}
               startDate={startDate}
@@ -281,17 +266,7 @@ export default function TournamentSettings() {
               handleChange={handleChange}
             />
 
-            <TeamManagementSection
-              registrationDeadline={registrationDeadline}
-              setRegistrationDeadline={setRegistrationDeadline}
-              minTeams={minTeams}
-              setMinTeams={setMinTeams}
-              maxTeams={maxTeams}
-              setMaxTeams={setMaxTeams}
-              teams={teams}
-              handleTeamAction={handleTeamAction}
-              handleChange={handleChange}
-            />
+            <TeamManagementSection teams={teams} handleTeamAction={handleTeamAction} />
 
             <BracketOperationsSection
               tournamentData={tournamentData}
@@ -299,50 +274,10 @@ export default function TournamentSettings() {
               setByeEnabled={setByeEnabled}
               bracketGeneration={bracketGeneration}
               setBracketGeneration={setBracketGeneration}
+              groupCount={groupCount}
+              setGroupCount={setGroupCount}
               isInProgress={isInProgress}
               handleChange={handleChange}
-            />
-
-            <RulesSection
-              matchFormat={matchFormat}
-              setMatchFormat={setMatchFormat}
-              scoreType={scoreType}
-              setScoreType={setScoreType}
-              resultPermission={resultPermission}
-              setResultPermission={setResultPermission}
-              adminConfirmRequired={adminConfirmRequired}
-              setAdminConfirmRequired={setAdminConfirmRequired}
-              resultEditHours={resultEditHours}
-              setResultEditHours={setResultEditHours}
-              forfeitAutoScore={forfeitAutoScore}
-              setForfeitAutoScore={setForfeitAutoScore}
-              handleChange={handleChange}
-            />
-
-            <PredictionSection
-              predictionEnabled={predictionEnabled}
-              setPredictionEnabled={setPredictionEnabled}
-              predictionCloseMinutes={predictionCloseMinutes}
-              setPredictionCloseMinutes={setPredictionCloseMinutes}
-              oddsType={oddsType}
-              setOddsType={setOddsType}
-              minBetPoints={minBetPoints}
-              setMinBetPoints={setMinBetPoints}
-              maxBetPoints={maxBetPoints}
-              setMaxBetPoints={setMaxBetPoints}
-              refundOnCancel={refundOnCancel}
-              setRefundOnCancel={setRefundOnCancel}
-              maxPredictionChanges={maxPredictionChanges}
-              setMaxPredictionChanges={setMaxPredictionChanges}
-              handleChange={handleChange}
-            />
-
-            <PermissionsSection admins={admins} setAdmins={setAdmins} handleChange={handleChange} />
-
-            <DangerZoneSection
-              tournamentData={tournamentData}
-              deleteConfirmText={deleteConfirmText}
-              setDeleteConfirmText={setDeleteConfirmText}
             />
           </div>
         </div>

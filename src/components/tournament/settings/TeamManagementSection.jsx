@@ -1,8 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Dialog,
@@ -43,17 +41,7 @@ const statusConfig = {
   },
 }
 
-export function TeamManagementSection({
-  registrationDeadline,
-  setRegistrationDeadline,
-  minTeams,
-  setMinTeams,
-  maxTeams,
-  setMaxTeams,
-  teams,
-  handleTeamAction,
-  handleChange,
-}) {
+export function TeamManagementSection({ teams, handleTeamAction }) {
   return (
     <Card id='teams' className='overflow-hidden rounded-2xl border-[#E5E7EB] bg-white shadow-sm'>
       <CardHeader className='border-b border-[#E5E7EB] bg-[#F7F8FA]/50'>
@@ -66,45 +54,14 @@ export function TeamManagementSection({
         </CardDescription>
       </CardHeader>
       <CardContent className='space-y-6 p-6'>
-        <div className='grid gap-6 lg:grid-cols-3'>
-          <div className='space-y-2'>
-            <Label className='text-sm font-medium text-[#111827]'>참가 신청 마감일</Label>
-            <Input
-              type='date'
-              value={registrationDeadline}
-              onChange={(e) => {
-                setRegistrationDeadline(e.target.value)
-                handleChange()
-              }}
-              className='rounded-xl border-[#E5E7EB]'
-            />
-          </div>
-          <div className='space-y-2'>
-            <Label className='text-sm font-medium text-[#111827]'>최소 참가 팀 수</Label>
-            <Input
-              type='number'
-              min={2}
-              value={minTeams}
-              onChange={(e) => {
-                setMinTeams(parseInt(e.target.value))
-                handleChange()
-              }}
-              className='rounded-xl border-[#E5E7EB]'
-            />
-          </div>
-          <div className='space-y-2'>
-            <Label className='text-sm font-medium text-[#111827]'>최대 참가 팀 수</Label>
-            <Input
-              type='number'
-              min={2}
-              value={maxTeams}
-              onChange={(e) => {
-                setMaxTeams(parseInt(e.target.value))
-                handleChange()
-              }}
-              className='rounded-xl border-[#E5E7EB]'
-            />
-          </div>
+        <div className='mb-4'>
+          <p className='text-sm text-muted-foreground'>
+            현재 참가 팀: <span className='font-bold text-foreground'>{teams.length}팀</span>
+          </p>
+          <p className='text-xs text-muted-foreground mt-1'>
+            원하는 팀이 모두 모집되면 하단의 '대회 시작' 또는 '대진표 생성'을 통해 모집을 마감하고
+            경기를 진행할 수 있습니다.
+          </p>
         </div>
 
         <div className='rounded-xl border border-[#E5E7EB]'>

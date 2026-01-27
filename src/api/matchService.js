@@ -39,7 +39,7 @@ export const matchService = {
    * @returns {Promise} 업데이트 결과
    */
   updateMatchResult: (id, data) => {
-    return apiClient.put(`/api/matches/${id}/result`, data)
+    return apiClient.put(`/api/matches/${id}/score`, data)
   },
 
   /**

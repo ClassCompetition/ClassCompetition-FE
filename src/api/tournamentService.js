@@ -115,6 +115,14 @@ export const tournamentService = {
   createManualBracket: (id, matches) => {
     return apiClient.post(`/api/tournaments/${id}/bracket/manual`, { matches })
   },
+  /**
+   * 하이브리드 - 본선 토너먼트 시작
+   * @param {string|number} id - 대회 ID
+   * @returns {Promise}
+   */
+  startPlayoff: (id) => {
+    return apiClient.post(`/api/tournaments/${id}/playoff`)
+  },
 }
 
 export default tournamentService
