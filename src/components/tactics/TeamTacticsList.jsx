@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, Calendar, Plus, User, Pencil, Eye, Star } from 'lucide-react'
 import TacticThumbnail from './TacticThumbnail'
-import apiClient from '@/api/api' // API 클라이언트 import
+import apiClient from '@/api/api' 
 
 export function TeamTacticsList({
   team,
@@ -13,7 +13,7 @@ export function TeamTacticsList({
   onBack,
   onOpenTactic,
   onCreateNew,
-  onUpdateTeamData // ⭐️ 상위 컴포넌트(Tactics.jsx) 등에서 팀 정보 갱신을 요청할 함수
+  onUpdateTeamData 
 }) {
   const myTactic = useMemo(() => {
     return savedTactics?.find((t) => t.creatorId === currentUser.id)
@@ -23,7 +23,6 @@ export function TeamTacticsList({
     return savedTactics?.filter((t) => t.isPublic || t.creatorId === currentUser.id)
   }, [savedTactics, currentUser])
 
-  // ⭐️ [추가] 대표 전술 설정 핸들러
   const handleSetRepresentative = async (tacticId) => {
     if (!confirm("이 전술을 팀의 대표 전술로 설정하시겠습니까?")) return;
     
@@ -34,8 +33,7 @@ export function TeamTacticsList({
       
       if (response.data.success) {
         alert("대표 전술이 설정되었습니다.");
-        // 화면 갱신을 위해 팀 정보 다시 불러오기 (부모에게 요청하거나 새로고침)
-        if (onUpdateTeamData) onUpdateTeamData();
+        if (onUpdateTeamData) onUpdateTeamData(); // 화면 갱신 요청
         else window.location.reload(); 
       }
     } catch (error) {
@@ -46,7 +44,6 @@ export function TeamTacticsList({
 
   if (!team) return null
   
-  // 날짜 포맷
   const formatDate = (dateString) => {
     if (!dateString) return ''
     return new Date(dateString).toLocaleDateString()
@@ -101,9 +98,12 @@ export function TeamTacticsList({
 
         {visibleTactics?.map((tactic) => {
           const isMine = tactic.creatorId === currentUser.id
-          // ⭐️ 대표 전술인지 확인 (team.representativeTacticId와 비교)
-          const isRepresentative = tactic.id === team.representativeTacticId
           const isLeader = team.currentUserRole === 'leader'
+          
+          // ⭐️ [핵심 수정] 대표 전술 확인 로직 강화 (ID 직접 비교 OR 객체 내부 ID 비교)
+          const isRepresentative = 
+            tactic.id === team.representativeTacticId || 
+            tactic.id === team.representativeTactic?.id;
 
           return (
             <Card
@@ -119,6 +119,7 @@ export function TeamTacticsList({
                     ME
                   </div>
                 )}
+                {/* ⭐️ 대표 전술일 경우 MAIN 배지 표시 */}
                 {isRepresentative && (
                   <div className='rounded-full bg-yellow-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm flex items-center gap-1'>
                     <Star className='w-3 h-3 fill-current' /> MAIN
@@ -140,7 +141,7 @@ export function TeamTacticsList({
                     </div>
                   )}
 
-                  {/* ⭐️ 대표 전술 설정 버튼 (리더이고, 이미 대표전술이 아닐 때) */}
+                  {/* 리더이고, 현재 카드가 대표 전술이 아닐 때만 설정 버튼 노출 */}
                   {isLeader && !isRepresentative && (
                     <Button
                       size='sm'

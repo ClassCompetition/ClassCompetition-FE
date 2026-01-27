@@ -61,6 +61,11 @@ export default function Profile() {
   const [uploadingImage, setUploadingImage] = useState(false)
   const [characterImageUrl, setCharacterImageUrl] = useState(null)
 
+  // ⭐️ [추가] 유저 정보가 없으면 로딩 표시 (user.name 등 참조 에러 방지)
+  if (!user) {
+    return <div className="p-8 text-center">사용자 정보를 확인 중입니다...</div>
+  }
+
   // Fetch profile data
   useEffect(() => {
     const fetchProfileData = async () => {
@@ -151,8 +156,6 @@ export default function Profile() {
       // Step 2: 프로필 업데이트
       await userService.updateProfile({ characterImageUrl: imageUrl })
 
-      // Step 3: 로컬 상태 업데이트
-      setCharacterImageUrl(imageUrl)
       // UserContext 업데이트
       updateUser({ characterImageUrl: imageUrl })
 
@@ -480,7 +483,7 @@ export default function Profile() {
 
       {/* Sport Profiles Section */}
       <SportProfilesSection
-        characterImageUrl={characterImageUrl}
+        characterImageUrl={user?.characterImageUrl || user?.avatarUrl || null}
         onImageUpload={handleImageUpload}
         uploadingImage={uploadingImage}
         sportProfiles={user?.sportProfiles || {}}
