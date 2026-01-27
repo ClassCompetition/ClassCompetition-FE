@@ -1,87 +1,107 @@
+// src/contexts/UserContext.jsx
 import { createContext, useContext, useState, useEffect } from 'react'
+import apiClient from '@/api/api' // 위에서 수정한 api.js 임포트
 
 const UserContext = createContext()
 
 export function UserProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    // 로컬 스토리지에서 유저 정보 불러오기
-    const savedUser = localStorage.getItem('user')
-    const defaultUser = {
-      id: '1',
-      name: '김철수',
-      email: 'kim@university.ac.kr',
-      nickname: 'Tiger철수',
-      department: '컴퓨터공학과',
-      avatar: null,
-      points: 1500,
-      sportProfiles: {
-        general: null, // 일반 스포츠 (축구, 풋살, 농구)
-        lol: null, // 리그 오브 레전드
-      },
-    }
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
 
-    if (savedUser) {
-      const parsed = JSON.parse(savedUser)
-      // 기존 데이터에 sportProfiles가 없거나 구조가 다르면 새 구조로 변경
-      if (!parsed.sportProfiles) {
-        parsed.sportProfiles = {
-          general: null,
-          lol: null,
-        }
-      } else {
-        // 기존 soccer, futsal, basketball을 general로 통합
-        if (
-          !parsed.sportProfiles.general &&
-          (parsed.sportProfiles.soccer ||
-            parsed.sportProfiles.futsal ||
-            parsed.sportProfiles.basketball)
-        ) {
-          // 먼저 입력된 것을 general로 사용
-          parsed.sportProfiles.general =
-            parsed.sportProfiles.soccer ||
-            parsed.sportProfiles.futsal ||
-            parsed.sportProfiles.basketball
-          delete parsed.sportProfiles.soccer
-          delete parsed.sportProfiles.futsal
-          delete parsed.sportProfiles.basketball
-        }
-        // general과 lol만 유지
-        parsed.sportProfiles = {
-          general: parsed.sportProfiles.general || null,
-          lol: parsed.sportProfiles.lol || null,
+  // 초기 로딩 시 토큰이 있다면 유저 정보 가져오기
+  useEffect(() => {
+    const initAuth = async () => {
+      const token = localStorage.getItem('token')
+      if (token) {
+        try {
+          // 백엔드의 GET /api/auth/me 엔드포인트 호출
+          const response = await apiClient.get('/auth/me')
+          if (response.data.success) {
+            setUser(response.data.data)
+          }
+        } catch (error) {
+          console.error('Failed to fetch user:', error)
+          localStorage.removeItem('token')
+          setUser(null)
         }
       }
-      return parsed
+      setLoading(false)
     }
-    return defaultUser
-  })
+    initAuth()
+  }, [])
 
-  // 유저 정보가 변경될 때마다 로컬 스토리지에 저장
-  useEffect(() => {
-    localStorage.setItem('user', JSON.stringify(user))
-  }, [user])
+  // 로그인 함수
+  const login = async (email, password) => {
+    try {
+      const response = await apiClient.post('/auth/login', { email, password })
+      if (response.data.success) {
+        const { user, token } = response.data.data
+        localStorage.setItem('token', token)
+        setUser(user)
+        return { success: true }
+      }
+    } catch (error) {
+      return { 
+        success: false, 
+        message: error.response?.data?.error?.message || '로그인에 실패했습니다.' 
+      }
+    }
+  }
 
+  // 회원가입 함수
+  const register = async (email, password, name) => {
+    try {
+      const response = await apiClient.post('/auth/register', { email, password, name })
+      if (response.data.success) {
+        const { user, token } = response.data.data
+        localStorage.setItem('token', token)
+        setUser(user)
+        return { success: true }
+      }
+    } catch (error) {
+      return { 
+        success: false, 
+        message: error.response?.data?.error?.message || '회원가입에 실패했습니다.' 
+      }
+    }
+  }
+
+  // 로그아웃 함수
+  const logout = () => {
+    localStorage.removeItem('token')
+    setUser(null)
+    window.location.href = '/login'
+  }
+
+  // 프로필 업데이트 (예: 종목별 프로필 등)
   const updateUser = (updates) => {
     setUser((prev) => ({ ...prev, ...updates }))
   }
 
-  const updateAvatar = (avatarUrl) => {
-    setUser((prev) => ({ ...prev, avatar: avatarUrl }))
-  }
-
-  const updateSportProfile = (sport, profileData) => {
-    setUser((prev) => ({
-      ...prev,
-      sportProfiles: {
-        ...prev.sportProfiles,
-        [sport]: profileData,
-      },
-    }))
+  const socialLogin = async (provider, providerData) => {
+    try {
+      const response = await apiClient.post('/auth/social-login', {
+        provider,
+        ...providerData // email, name, providerId
+      })
+      
+      if (response.data.success) {
+        const { user, token } = response.data.data
+        localStorage.setItem('token', token)
+        setUser(user)
+        return { success: true }
+      }
+    } catch (error) {
+      return { 
+        success: false, 
+        message: error.response?.data?.error?.message || '소셜 로그인 실패' 
+      }
+    }
   }
 
   return (
-    <UserContext.Provider value={{ user, updateUser, updateAvatar, updateSportProfile }}>
-      {children}
+    <UserContext.Provider value={{ user, loading, login, logout, register, socialLogin, updateUser }}>
+      {!loading && children}
     </UserContext.Provider>
   )
 }
