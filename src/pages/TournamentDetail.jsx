@@ -29,7 +29,8 @@ export default function TournamentDetail() {
   const { id } = useParams()
   const { user } = useUser() // ⭐ 실제 로그인한 사용자
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedTeamId, setSelectedTeamId] = useState(null)
+  const [selectedTeamId, setSelectedTeamId] = useState(null) // 참가 신청용
+  const [selectedTeamIdForInfo, setSelectedTeamIdForInfo] = useState(null) // 팀 정보 조회용
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false)
   const [inviteCodeInput, setInviteCodeInput] = useState('')
   const [applyError, setApplyError] = useState('')
@@ -49,8 +50,24 @@ export default function TournamentDetail() {
   const [resultMatch, setResultMatch] = useState(null)
   const [isSubmittingResult, setIsSubmittingResult] = useState(false)
 
+  // 하이브리드: 토너먼트 시작 상태
+  const [isStartingPlayoff, setIsStartingPlayoff] = useState(false)
+
   // 대회 포맷 확인
-  const isLeagueFormat = tournament?.format === 'league'
+  const isLeagueFormat = tournament?.format === 'LEAGUE'
+  const isHybrid = tournament?.format === 'HYBRID'
+
+  // 하이브리드: 리그 경기가 모두 완료되었는지 확인
+  const allLeagueMatchesCompleted = useMemo(() => {
+    if (!isHybrid || !leagueMatches || leagueMatches.length === 0) return false
+    return leagueMatches.every((match) => match.status === 'DONE')
+  }, [isHybrid, leagueMatches])
+
+  // 하이브리드: 토너먼트가 시작되었는지 확인 (토너먼트 stage 매치가 있는지)
+  const playoffStarted = useMemo(() => {
+    if (!isHybrid || !bracketData || bracketData.length === 0) return false
+    return bracketData.some((round) => round.matches.some((m) => m.stage === 'TOURNAMENT'))
+  }, [isHybrid, bracketData])
 
   // 결과 입력 클릭
   const handleResultClick = (match) => {
@@ -59,10 +76,10 @@ export default function TournamentDetail() {
       id: match.id,
       teamAId: match.teamAId || match.teamA.id,
       teamBId: match.teamBId || match.teamB.id,
-      teamAName: match.teamAName || match.teamA.name,
-      teamBName: match.teamBName || match.teamB.name,
-      teamAScore: match.teamAScore,
-      teamBScore: match.teamBScore,
+      teamAName: match.teamAName || match.teamA?.name,
+      teamBName: match.teamBName || match.teamB?.name,
+      teamAScore: match.teamAScore ?? match.teamA?.score,
+      teamBScore: match.teamBScore ?? match.teamB?.score,
     })
     setResultModalOpen(true)
   }
@@ -86,6 +103,40 @@ export default function TournamentDetail() {
     }
   }
 
+  // 하이브리드: 토너먼트 대진표 생성
+  const handleStartPlayoff = async () => {
+    if (!confirm('리그전을 종료하고 토너먼트를 시작하시겠습니까?')) return
+
+    setIsStartingPlayoff(true)
+    try {
+      await tournamentService.startPlayoff(id)
+      alert('토너먼트 대진표가 생성되었습니다!')
+      window.location.reload()
+    } catch (err) {
+      console.error('Failed to start playoff:', err)
+      alert(err.response?.data?.error?.message || '토너먼트 시작 실패')
+    } finally {
+      setIsStartingPlayoff(false)
+    }
+  }
+
+  const hybridStatus = useMemo(() => {
+    if (!isHybrid) return null
+    if (tournament?.status === 'RECRUITING' || tournament?.status === 'UPCOMING')
+      return 'PRE_LEAGUE'
+
+    // 리그 매치가 없는 경우
+    if (!leagueMatches || leagueMatches.length === 0) return 'LEAGUE_NOT_GENERATED'
+
+    // 리그 매치 진행 상황 확인
+    const total = leagueMatches.length
+    const completed = leagueMatches.filter((m) => m.status === 'DONE').length
+
+    if (completed < total) return 'LEAGUE_IN_PROGRESS' // 아직 경기 남음
+    if (!playoffStarted) return 'LEAGUE_COMPLETED' // 리그 끝, 토너먼트 전
+    return 'TOURNAMENT_IN_PROGRESS' // 토너먼트 진행 중
+  }, [isHybrid, tournament, leagueMatches, playoffStarted])
+
   // API에서 대회 정보 가져오기
   useEffect(() => {
     const fetchTournament = async () => {
@@ -104,7 +155,8 @@ export default function TournamentDetail() {
         setParticipatingTeams(participantsRes.data.data || [])
 
         // 포맷에 따라 다른 데이터 로드
-        if (tournamentResponse.data.data.format === 'league') {
+        // 포맷에 따라 다른 데이터 로드
+        if (tournamentResponse.data.data.format === 'LEAGUE') {
           // 리그: 순위표 및 경기 일정
           const [standingsRes, matchesRes] = await Promise.all([
             tournamentService.getLeagueStandings(id).catch(() => ({ data: { data: [] } })),
@@ -112,6 +164,24 @@ export default function TournamentDetail() {
           ])
           setLeagueStandings(standingsRes.data.data || [])
           setLeagueMatches(matchesRes.data.data || [])
+        } else if (tournamentResponse.data.data.format === 'HYBRID') {
+          // 하이브리드: 리그 데이터 + 대진표 모두 로드
+          const [standingsRes, matchesRes, bracketRes] = await Promise.all([
+            tournamentService.getLeagueStandings(id).catch(() => ({ data: { data: [] } })),
+            tournamentService.getLeagueMatches(id).catch(() => ({ data: { data: [] } })),
+            tournamentService.getBracket(id).catch(() => ({ data: { data: [] } })),
+          ])
+          setLeagueStandings(standingsRes.data.data || [])
+          setLeagueMatches(matchesRes.data.data || [])
+
+          // 대진표 데이터 필터링: LEAGUE 스테이지 제외 (순수 토너먼트 라운드만 표시)
+          const allBracketData = bracketRes.data.data || []
+          const tournamentBracketData = allBracketData.filter((round) => {
+            // 라운드 내의 매치 중 하나라도 TOURNAMENT 스테이지면 포함
+            // 또는 roundName이 "X강" 등이면 포함 (간단히 매치 stage 체크)
+            return round.matches.some((m) => m.stage === 'TOURNAMENT' || m.stage === 'PLAYOFF')
+          })
+          setBracketData(tournamentBracketData)
         } else {
           // 토너먼트: 대진표
           const bracketRes = await tournamentService
@@ -154,9 +224,15 @@ export default function TournamentDetail() {
 
   // 현재 사용자가 이 대회에 참가 중인지 확인
   const isParticipating = useMemo(() => {
-    if (!tournament || !tournament.teams) return false
-    return userTeams.some((userTeam) => tournament.teams.includes(userTeam.id))
-  }, [tournament, userTeams])
+    if (
+      !participatingTeams ||
+      participatingTeams.length === 0 ||
+      !myLeadingTeams ||
+      myLeadingTeams.length === 0
+    )
+      return false
+    return myLeadingTeams.some((userTeam) => participatingTeams.some((pt) => pt.id === userTeam.id))
+  }, [participatingTeams, myLeadingTeams])
 
   // 현재 사용자가 이 대회 관리자인지 확인
   const isManager = useMemo(() => {
@@ -198,9 +274,16 @@ export default function TournamentDetail() {
       setIsApplyModalOpen(false)
       setInviteCodeInput('')
 
-      // 참가 팀 목록 새로고침
-      const participantsRes = await tournamentService.getParticipants(id)
+      // 참가 팀 목록 및 내 팀 정보 새로고침
+      const [participantsRes, tournamentRes] = await Promise.all([
+        tournamentService.getParticipants(id),
+        tournamentService.getTournamentById(id),
+      ])
       setParticipatingTeams(participantsRes.data.data || [])
+      setTournament(tournamentRes.data.data)
+
+      // 페이지 전체를 새로고침하여 모든 상태 업데이트
+      window.location.reload()
     } catch (err) {
       console.error('Join tournament failed:', err)
       setApplyError(err.response?.data?.error?.message || '참가 신청에 실패했습니다.')
@@ -212,12 +295,12 @@ export default function TournamentDetail() {
 
   useEffect(() => {
     const fetchTeamDetails = async () => {
-      if (!selectedTeamId || !participatingTeams) {
+      if (!selectedTeamIdForInfo || !participatingTeams) {
         setSelectedTeamInfo(null)
         return
       }
 
-      const team = participatingTeams.find((t) => t.id === selectedTeamId)
+      const team = participatingTeams.find((t) => t.id === selectedTeamIdForInfo)
       if (!team) return
 
       try {
@@ -247,7 +330,7 @@ export default function TournamentDetail() {
     }
 
     fetchTeamDetails()
-  }, [selectedTeamId, participatingTeams, myLeadingTeams, isManager, user])
+  }, [selectedTeamIdForInfo, participatingTeams, myLeadingTeams, isManager, user])
 
   // 필터링된 팀 목록
   const filteredTeams = useMemo(() => {
@@ -345,6 +428,36 @@ export default function TournamentDetail() {
           </Button>
         </div>
       )}
+
+      {/* 하이브리드: 토너먼트 시작 버튼 (관리자 전용) */}
+      {isHybrid &&
+        isManager &&
+        tournament.status === 'ONGOING' &&
+        allLeagueMatchesCompleted &&
+        !playoffStarted && (
+          <div className='mb-6 rounded-lg border border-green-200 bg-green-50 p-4'>
+            <div className='flex items-center justify-between'>
+              <div className='flex items-center gap-3'>
+                <div className='rounded-full bg-green-100 p-2'>
+                  <Trophy className='h-4 w-4 text-green-600' />
+                </div>
+                <div>
+                  <p className='font-semibold text-green-800'>리그전이 종료되었습니다</p>
+                  <p className='text-sm text-green-600'>
+                    모든 리그 경기가 완료되었습니다. 토너먼트 대진표를 생성할 수 있습니다.
+                  </p>
+                </div>
+              </div>
+              <Button
+                className='bg-green-600 hover:bg-green-700 text-white'
+                onClick={handleStartPlayoff}
+                disabled={isStartingPlayoff}
+              >
+                {isStartingPlayoff ? '생성 중...' : '토너먼트 시작'}
+              </Button>
+            </div>
+          </div>
+        )}
 
       {isParticipating ? (
         <div className='mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-blue-800 flex items-center gap-3'>
@@ -448,7 +561,8 @@ export default function TournamentDetail() {
                 <p className='font-semibold'>
                   {tournament.winnerId
                     ? participatingTeams.find((t) => t.id === tournament.winnerId)?.name ||
-                      '\uc6b0\uc2b9\ud300'
+                      tournament.teams?.find((t) => t.id === tournament.winnerId)?.name ||
+                      '우승팀'
                     : '-'}
                 </p>
               </div>
@@ -494,7 +608,9 @@ export default function TournamentDetail() {
         defaultValue={isLeagueFormat || tournament.format === 'HYBRID' ? 'standings' : 'bracket'}
         className='w-full'
       >
-        <TabsList className='grid w-full max-w-md grid-cols-3'>
+        <TabsList
+          className={`grid w-full max-w-md ${tournament.format === 'HYBRID' ? 'grid-cols-4' : 'grid-cols-3'}`}
+        >
           {isLeagueFormat ? (
             <>
               <TabsTrigger value='standings'>순위표</TabsTrigger>
@@ -506,6 +622,7 @@ export default function TournamentDetail() {
               <TabsTrigger value='standings'>리그 순위</TabsTrigger>
               <TabsTrigger value='bracket'>대진표</TabsTrigger>
               <TabsTrigger value='teams'>참가팀</TabsTrigger>
+              <TabsTrigger value='matches'>리그 경기</TabsTrigger>
             </>
           ) : (
             <>
@@ -517,7 +634,7 @@ export default function TournamentDetail() {
         </TabsList>
 
         {/* 리그 순위표 탭 */}
-        {isLeagueFormat && (
+        {(isLeagueFormat || tournament.format === 'HYBRID') && (
           <TabsContent value='standings' className='mt-6'>
             <LeagueStandings standings={leagueStandings} userTeamId={myLeadingTeams[0]?.id} />
           </TabsContent>
@@ -526,8 +643,68 @@ export default function TournamentDetail() {
         {/* 토너먼트 대진표 탭 */}
         {!isLeagueFormat && (
           <TabsContent value='bracket' className='mt-6'>
-            <TournamentBracket bracketData={bracketData} />
+            <TournamentBracket
+              bracketData={bracketData}
+              isManager={isManager}
+              onMatchClick={handleResultClick}
+            />
           </TabsContent>
+        )}
+
+        {isHybrid && isManager && (
+          <div className='mb-6 space-y-4'>
+            {/* 1. 리그 진행 중 상태 표시 */}
+            {hybridStatus === 'LEAGUE_IN_PROGRESS' && (
+              <div className='rounded-lg border border-blue-200 bg-blue-50 p-4'>
+                <div className='flex items-center gap-3'>
+                  <div className='rounded-full bg-blue-100 p-2'>
+                    <Loader2 className='h-4 w-4 text-blue-600 animate-spin-slow' />
+                  </div>
+                  <div>
+                    <p className='font-semibold text-blue-800'>예선 리그 진행 중</p>
+                    <p className='text-sm text-blue-600'>
+                      모든 리그 경기 결과를 입력해야 본선 토너먼트를 시작할 수 있습니다. (진행률:{' '}
+                      {leagueMatches.filter((m) => m.status === 'DONE').length} /{' '}
+                      {leagueMatches.length})
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 2. 리그 종료 & 토너먼트 시작 가능 상태 */}
+            {hybridStatus === 'LEAGUE_COMPLETED' && (
+              <div className='rounded-lg border border-green-200 bg-green-50 p-4 animate-in fade-in slide-in-from-top-2'>
+                <div className='flex items-center justify-between'>
+                  <div className='flex items-center gap-3'>
+                    <div className='rounded-full bg-green-100 p-2'>
+                      <Trophy className='h-4 w-4 text-green-600' />
+                    </div>
+                    <div>
+                      <p className='font-semibold text-green-800'>리그전 종료 완료</p>
+                      <p className='text-sm text-green-600'>
+                        각 조의 상위 팀을 선발하여 본선 토너먼트 대진표를 생성할 수 있습니다.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    className='bg-green-600 hover:bg-green-700 text-white shadow-sm'
+                    onClick={handleStartPlayoff}
+                    disabled={isStartingPlayoff}
+                  >
+                    {isStartingPlayoff ? (
+                      <>
+                        <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                        생성 중...
+                      </>
+                    ) : (
+                      '토너먼트 대진표 생성'
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         {/* 참가팀 탭 */}
@@ -543,18 +720,20 @@ export default function TournamentDetail() {
               <Card
                 key={team.id}
                 className='p-4 hover:border-primary/50 transition-colors cursor-pointer'
-                onClick={() => setSelectedTeamId(team.id)}
+                onClick={() => setSelectedTeamIdForInfo(team.id)}
               >
                 <h4 className='font-semibold'>{team.name}</h4>
                 <div className='mt-3 space-y-2 text-sm text-muted-foreground'>
                   <div className='flex justify-between'>
                     <span>멤버 수</span>
-                    <span className='font-medium text-foreground'>{team.members.length}명</span>
+                    <span className='font-medium text-foreground'>
+                      {team.members?.length || 0}명
+                    </span>
                   </div>
                   <div className='flex justify-between'>
                     <span>전적</span>
                     <span className='font-medium text-foreground'>
-                      {team.wins}승 {team.losses}패
+                      {team.wins || 0}승 {team.losses || 0}패
                     </span>
                   </div>
                 </div>
@@ -570,7 +749,7 @@ export default function TournamentDetail() {
 
         {/* 경기 목록/일정 탭 */}
         <TabsContent value='matches' className='mt-6'>
-          {isLeagueFormat ? (
+          {isLeagueFormat || tournament.format === 'HYBRID' ? (
             <LeagueMatches
               matches={leagueMatches}
               onMatchClick={(match) => navigate(`/dashboard/tournaments/${id}/match/${match.id}`)}
@@ -711,7 +890,7 @@ export default function TournamentDetail() {
       </Dialog>
 
       {/* 팀 상세 및 전술 조회 모달 */}
-      <Dialog open={!!selectedTeamId} onOpenChange={() => setSelectedTeamId(null)}>
+      <Dialog open={!!selectedTeamIdForInfo} onOpenChange={() => setSelectedTeamIdForInfo(null)}>
         <DialogContent className='max-w-4xl max-h-[90vh] overflow-y-auto'>
           <DialogHeader>
             <DialogTitle>{selectedTeamInfo?.team?.name}</DialogTitle>

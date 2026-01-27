@@ -31,10 +31,6 @@ export function UpcomingMatchesCard({ matches }) {
                 )}
                 {match.sport}
               </Badge>
-              <div className='flex items-center gap-1 text-xs text-muted-foreground'>
-                <Clock className='h-3 w-3' />
-                {match.date} {match.time}
-              </div>
             </div>
 
             <div className='mb-3 flex items-center justify-between'>

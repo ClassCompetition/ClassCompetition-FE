@@ -1,14 +1,19 @@
 import { useRef, useState, useLayoutEffect, useCallback, forwardRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
+import { Trophy } from 'lucide-react'
 
 /**
  * 토너먼트 대진표 컴포넌트
  * @param {Object} props
  * @param {Array} props.bracketData - 라운드별 경기 데이터 배열
+ * @param {Boolean} props.isManager - 관리자 여부
+ * @param {Function} props.onMatchClick - 경기 클릭 핸들러 (결과 입력용)
  */
-export function TournamentBracket({ bracketData }) {
+export function TournamentBracket({ bracketData, isManager, onMatchClick }) {
   const containerRef = useRef(null)
   const [lines, setLines] = useState([])
+  const navigate = useNavigate()
 
   // 슬롯 요소의 좌표를 저장하기 위한 Ref
   // Key 형식: "roundIndex-matchIndex-teamIndex" (teamIndex: 0=TeamA, 1=TeamB)
@@ -78,8 +83,10 @@ export function TournamentBracket({ bracketData }) {
 
           // --- 스타일 결정 로직 ---
           const isMatchDone = match.status === 'DONE'
+          // API 응답에 따라 winnerId 또는 winnerTeamId 사용
+          const winnerId = match.winnerId || match.winnerTeamId
           // 승리 조건: 경기가 끝났고, 현재 팀 ID가 승자 ID와 같을 때
-          const isWinner = isMatchDone && match.winnerTeamId === data.id
+          const isWinner = isMatchDone && winnerId == data.id
 
           let stroke = '#CBD5E1' // 기본 회색 (slate-300)
           let strokeWidth = 1.5
@@ -87,9 +94,9 @@ export function TournamentBracket({ bracketData }) {
 
           if (isMatchDone) {
             if (isWinner) {
-              stroke = '#0F172A' // 진한 색 (slate-900) - 승리 팀
-              strokeWidth = 3 // 굵게
-              zIndex = 10 // 다른 선보다 위에 그리기
+              stroke = '#529dcb' // 요청하신 파란색 - 승리 팀
+              strokeWidth = 4 // 굵게 강조
+              zIndex = 50 // 확실히 위로 올라오게
             } else {
               stroke = '#E2E8F0' // 연한 회색 (slate-200) - 패배 팀
               strokeWidth = 1.5
@@ -121,7 +128,17 @@ export function TournamentBracket({ bracketData }) {
   }, [calculateLines])
 
   if (!bracketData || bracketData.length === 0) {
-    return <div className='text-center py-10 text-muted-foreground'>대진표 정보가 없습니다.</div>
+    return (
+      <div className='flex flex-col items-center justify-center py-16 text-center bg-slate-50/50 rounded-xl border border-dashed border-slate-200'>
+        <Trophy className='h-10 w-10 text-slate-300 mb-3' />
+        <p className='text-lg font-semibold text-slate-700'>대진표 대기 중</p>
+        <p className='text-sm text-muted-foreground mt-1 max-w-xs'>
+          현재 리그 진행 중이거나 대진표가 생성되지 않았습니다.
+          <br />
+          리그 종료 후 본선 대진표가 생성됩니다.
+        </p>
+      </div>
+    )
   }
 
   return (
@@ -164,12 +181,29 @@ export function TournamentBracket({ bracketData }) {
             {/* 매치 리스트 (균등 분배) */}
             <div className='flex flex-col justify-around flex-1 gap-8'>
               {round.matches.map((match, mIdx) => (
-                <div key={match.id} className='relative flex flex-col gap-3'>
+                <div
+                  key={match.id}
+                  className='relative flex flex-col gap-3 cursor-pointer group'
+                  onClick={() => {
+                    // 상세 페이지로 이동
+                    navigate(
+                      `/dashboard/tournaments/${match.tournamentId || match.tournament_id}/match/${match.id}`,
+                    )
+                  }}
+                >
                   {/* 상단 팀 (Team A) */}
                   <TeamSlot
                     ref={(el) => setSlotRef(rIdx, mIdx, 0, el)}
                     team={match.teamA}
-                    isWinner={match.status === 'DONE' && match.winnerTeamId === match.teamA.id}
+                    isWinner={
+                      match.status === 'DONE' &&
+                      (match.winnerId || match.winnerTeamId) == match.teamA.id
+                    }
+                    isFinalWinner={
+                      round.roundName === '결승' &&
+                      match.status === 'DONE' &&
+                      (match.winnerId || match.winnerTeamId) == match.teamA.id
+                    }
                     status={match.status}
                   />
 
@@ -177,19 +211,51 @@ export function TournamentBracket({ bracketData }) {
                   <TeamSlot
                     ref={(el) => setSlotRef(rIdx, mIdx, 1, el)}
                     team={match.teamB}
-                    isWinner={match.status === 'DONE' && match.winnerTeamId === match.teamB.id}
+                    isWinner={
+                      match.status === 'DONE' &&
+                      (match.winnerId || match.winnerTeamId) == match.teamB.id
+                    }
+                    isFinalWinner={
+                      round.roundName === '결승' &&
+                      match.status === 'DONE' &&
+                      (match.winnerId || match.winnerTeamId) == match.teamB.id
+                    }
                     status={match.status}
                   />
 
                   {/* 매치 정보 (상태/날짜) - 매치 사이 중앙 배치 */}
-                  <div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2 py-0.5 rounded-full border shadow-sm z-20'>
+                  <div
+                    className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 rounded-full border shadow-sm z-20 flex flex-col items-center gap-0.5 ${
+                      isManager && match.status !== 'DONE'
+                        ? 'cursor-pointer hover:bg-slate-50 hover:border-slate-300'
+                        : ''
+                    }`}
+                    onClick={(e) => {
+                      e.stopPropagation() // 부모의 상세페이지 이동 이벤트 방지
+                      if (isManager && match.status !== 'DONE') {
+                        onMatchClick(match)
+                      } else {
+                        // 일반 유저거나 완료된 경기면 상세페이지로 이동
+                        navigate(
+                          `/dashboard/tournaments/${match.tournamentId || match.tournament_id}/match/${match.id}`,
+                        )
+                      }
+                    }}
+                  >
+                    {match.matchDate && (
+                      <span className='text-[9px] text-slate-400 whitespace-nowrap mb-0.5'>
+                        {new Date(match.matchDate).toLocaleDateString()}
+                      </span>
+                    )}
                     {match.status === 'LIVE' && (
                       <Badge variant='destructive' className='text-[10px] h-4 px-1'>
                         LIVE
                       </Badge>
                     )}
                     {match.status === 'UPCOMING' && (
-                      <span className='text-[10px] text-slate-400 font-medium'>VS</span>
+                      <span className='text-[10px] text-slate-400 font-medium'>
+                        {isManager ? '결과 입력' : 'VS'}
+                      </span>
                     )}
                     {match.status === 'DONE' && (
                       <span className='text-[10px] text-slate-300 font-medium'>종료</span>
@@ -209,14 +275,15 @@ export function TournamentBracket({ bracketData }) {
  * 개별 팀 슬롯 컴포넌트
  * - 승리 시 텍스트 강조 (Bold)
  * - 패배/대기 시 흐리게 처리
+ * - 최종 우승 시 배지 및 특별 스타일
  */
-const TeamSlot = forwardRef(({ team, isWinner, status }, ref) => {
+const TeamSlot = forwardRef(({ team, isWinner, isFinalWinner, status }, ref) => {
   const isTBD = !team || !team.id
   const isDone = status === 'DONE'
 
   // 스타일 클래스 계산
   let containerClass =
-    'relative flex items-center justify-between px-3 py-2.5 bg-white border rounded-lg shadow-sm transition-all z-10 h-12'
+    'relative flex items-center justify-between px-3 py-2.5 bg-white border rounded-lg shadow-sm transition-all z-10 h-12 group-hover:border-primary/50 group-hover:shadow-md'
   let textClass = 'text-sm truncate mr-2'
   let scoreClass = 'font-mono font-bold text-sm'
 
@@ -224,8 +291,14 @@ const TeamSlot = forwardRef(({ team, isWinner, status }, ref) => {
     containerClass += ' border-dashed border-slate-200 bg-slate-50'
     textClass += ' text-slate-400 italic'
   } else if (isDone) {
-    if (isWinner) {
-      containerClass += ' border-slate-400 ring-1 ring-slate-900/5' // 승리팀은 테두리 살짝 강조 (선이 굵으므로 과하지 않게)
+    if (isFinalWinner) {
+      // 최종 우승팀 스타일
+      containerClass +=
+        ' border-yellow-400 bg-yellow-50/50 ring-2 ring-yellow-400 shadow-yellow-200 shadow-md'
+      textClass += ' font-bold text-slate-900'
+      scoreClass += ' text-slate-900'
+    } else if (isWinner) {
+      containerClass += ' border-slate-400 ring-1 ring-slate-900/5' // 승리팀은 테두리 살짝 강조
       textClass += ' font-bold text-slate-900'
       scoreClass += ' text-slate-900'
     } else {
@@ -241,7 +314,10 @@ const TeamSlot = forwardRef(({ team, isWinner, status }, ref) => {
 
   return (
     <div ref={ref} className={containerClass}>
-      <span className={textClass}>{isTBD ? 'TBD' : team.name}</span>
+      <span className={`flex items-center gap-1.5 ${textClass}`}>
+        {isFinalWinner && <span className='text-lg'>👑</span>}
+        {isTBD ? 'TBD' : team.name}
+      </span>
       {!isTBD && team.score !== undefined && <span className={scoreClass}>{team.score}</span>}
     </div>
   )

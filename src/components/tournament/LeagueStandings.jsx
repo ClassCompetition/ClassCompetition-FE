@@ -15,6 +15,29 @@ export function LeagueStandings({ standings = [], userTeamId }) {
     )
   }
 
+  // 다중 그룹 데이터인지 확인 (backend now returns [{ groupName: 'A조', standings: [] }] for groups)
+  const isGrouped = standings[0] && 'groupName' in standings[0] && 'standings' in standings[0]
+
+  if (isGrouped) {
+    return (
+      <div className='space-y-8'>
+        {standings.map((groupData) => (
+          <div key={groupData.groupName} className='space-y-3'>
+            <div className='flex items-center gap-2'>
+              <div className='h-6 w-1 bg-primary rounded-full' />
+              <h3 className='text-lg font-bold text-slate-800'>{groupData.groupName} 순위</h3>
+            </div>
+            <SingleLeagueTable standings={groupData.standings} userTeamId={userTeamId} />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  return <SingleLeagueTable standings={standings} userTeamId={userTeamId} />
+}
+
+function SingleLeagueTable({ standings, userTeamId }) {
   return (
     <div className='w-full overflow-x-auto bg-slate-50/50 rounded-xl border'>
       <table className='w-full'>

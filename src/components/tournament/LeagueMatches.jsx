@@ -1,15 +1,11 @@
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Calendar, MapPin } from 'lucide-react'
+import { Calendar, MapPin, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
  * 리그 경기 일정 컴포넌트
- * @param {Object} props
- * @param {Array} props.matches - 경기 데이터 배열
- * @param {Function} props.onMatchClick - 경기 클릭 핸들러
- * @param {string} props.userTeamId - 현재 사용자의 팀 ID (하이라이트용)
  */
 export function LeagueMatches({
   matches = [],
@@ -19,10 +15,15 @@ export function LeagueMatches({
   onResultClick,
 }) {
   if (!matches || matches.length === 0) {
-    return <div className='text-center py-10 text-muted-foreground'>예정된 경기가 없습니다.</div>
+    return (
+      <div className='flex flex-col items-center justify-center py-12 text-muted-foreground bg-muted/10 rounded-xl border border-dashed'>
+        <Calendar className='w-10 h-10 mb-3 opacity-20' />
+        <p>예정된 경기가 없습니다.</p>
+      </div>
+    )
   }
 
-  // 라운드별로 그룹화
+  // 라운드별 그룹화
   const matchesByRound = matches.reduce((acc, match) => {
     const round = match.round || '기타'
     if (!acc[round]) {
@@ -33,20 +34,19 @@ export function LeagueMatches({
   }, {})
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-8'>
       {Object.entries(matchesByRound).map(([round, roundMatches]) => (
-        <div key={round}>
+        <div key={round} className='animate-in fade-in slide-in-from-bottom-2 duration-500'>
           {/* 라운드 헤더 */}
-          <div className='mb-3 flex items-center gap-2'>
-            <div className='h-px flex-1 bg-border' />
-            <Badge variant='outline' className='text-sm font-semibold px-3 py-1'>
+          <div className='flex items-center gap-4 mb-4'>
+            <Badge variant='secondary' className='text-sm font-bold px-3 py-1 rounded-md'>
               {round}
             </Badge>
-            <div className='h-px flex-1 bg-border' />
+            <div className='h-px flex-1 bg-border/60' />
           </div>
 
-          {/* 경기 목록 */}
-          <div className='grid gap-3 md:grid-cols-2'>
+          {/* 경기 목록 그리드 */}
+          <div className='grid gap-4 md:grid-cols-2'>
             {roundMatches.map((match) => {
               const isUserMatch = match.teamAId === userTeamId || match.teamBId === userTeamId
               const isMatchDone = match.status === 'DONE'
@@ -56,119 +56,154 @@ export function LeagueMatches({
                 <Card
                   key={match.id}
                   className={cn(
-                    'p-4 transition-all hover:shadow-md cursor-pointer',
-                    isUserMatch && 'border-blue-300 bg-blue-50/30',
-                    isMatchLive && 'border-red-300 bg-red-50/20',
+                    'group relative overflow-hidden transition-all duration-200 border border-border hover:border-primary/50 hover:shadow-md cursor-pointer bg-card',
+                    isUserMatch && 'ring-2 ring-blue-500/20 bg-blue-50/5',
+                    isMatchLive && 'ring-2 ring-red-500/20',
                   )}
                   onClick={() => onMatchClick?.(match)}
                 >
-                  {/* 경기 날짜 및 장소 */}
-                  <div className='mb-3 flex items-center justify-between text-xs text-muted-foreground'>
-                    <div className='flex items-center gap-1.5'>
-                      <Calendar className='h-3 w-3' />
-                      <span>{match.date}</span>
-                      {match.time && <span>· {match.time}</span>}
+                  {/* 상단 정보줄 (날짜 & 장소) */}
+                  <div className='flex items-center justify-between px-4 py-3 bg-muted/30 border-b border-border/50 text-xs text-muted-foreground'>
+                    <div className='flex items-center gap-2'>
+                      {/* 날짜를 강조하는 박스 디자인 */}
+                      <span className='flex items-center gap-1.5 font-medium text-foreground/80'>
+                        <Calendar className='h-3.5 w-3.5' />
+                        {match.date}
+                      </span>
                     </div>
                     {match.venue && (
                       <div className='flex items-center gap-1'>
                         <MapPin className='h-3 w-3' />
-                        <span>{match.venue}</span>
+                        <span className='truncate max-w-[100px]'>{match.venue}</span>
                       </div>
                     )}
                   </div>
 
-                  {/* 팀 vs 팀 */}
-                  <div className='flex items-center justify-between gap-4'>
-                    {/* 팀 A */}
-                    <div
-                      className={cn(
-                        'flex-1 text-right',
-                        isMatchDone && match.winnerTeamId === match.teamAId
-                          ? 'font-bold text-slate-900'
-                          : 'text-slate-700',
-                      )}
-                    >
-                      <div className='text-sm font-semibold truncate'>{match.teamAName}</div>
-                      {match.teamAId === userTeamId && (
-                        <Badge variant='secondary' className='text-[9px] h-4 px-1 mt-1'>
-                          내 팀
-                        </Badge>
-                      )}
-                    </div>
+                  {/* 메인 매치 정보 */}
+                  <div className='p-4'>
+                    <div className='flex items-center justify-between gap-3'>
+                      {/* 팀 A */}
+                      <div
+                        className={cn(
+                          'flex-1 flex flex-col items-end text-right gap-1',
+                          isMatchDone && match.winnerTeamId === match.teamAId
+                            ? 'opacity-100'
+                            : 'opacity-80',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'text-sm md:text-base font-bold truncate w-full',
+                            isMatchDone && match.winnerTeamId === match.teamAId
+                              ? 'text-primary'
+                              : 'text-foreground',
+                          )}
+                        >
+                          {match.teamAName}
+                        </span>
+                        {match.teamAId === userTeamId && (
+                          <Badge
+                            variant='outline'
+                            className='text-[10px] h-4 px-1 border-blue-200 text-blue-600 bg-blue-50'
+                          >
+                            My Team
+                          </Badge>
+                        )}
+                      </div>
 
-                    {/* 스코어 or VS */}
-                    <div className='flex flex-col items-center min-w-[80px]'>
-                      {isMatchDone ? (
-                        <>
-                          <div className='text-2xl font-bold font-mono text-slate-900'>
-                            {match.teamAScore} : {match.teamBScore}
+                      {/* 스코어보드 / 상태 배지 */}
+                      <div className='flex flex-col items-center justify-center min-w-[70px] z-10'>
+                        {isMatchDone ? (
+                          <div className='flex flex-col items-center gap-1'>
+                            <span className='text-xl md:text-2xl font-black tracking-tight text-foreground'>
+                              {match.teamAScore} : {match.teamBScore}
+                            </span>
+                            <Badge variant='secondary' className='text-[10px] px-1.5 h-5'>
+                              종료
+                            </Badge>
                           </div>
-                          <Badge variant='secondary' className='text-[10px] h-4 px-2 mt-1'>
-                            종료
-                          </Badge>
-                        </>
-                      ) : isMatchLive ? (
-                        <>
-                          <div className='text-xl font-bold font-mono text-red-600'>
-                            {match.teamAScore || 0} : {match.teamBScore || 0}
+                        ) : isMatchLive ? (
+                          <div className='flex flex-col items-center gap-1'>
+                            <span className='text-xl font-bold text-red-600 animate-pulse'>
+                              {match.teamAScore || 0} : {match.teamBScore || 0}
+                            </span>
+                            <Badge
+                              variant='destructive'
+                              className='text-[10px] px-1.5 h-5 animate-pulse'
+                            >
+                              LIVE
+                            </Badge>
                           </div>
-                          <Badge variant='destructive' className='text-[10px] h-4 px-2 mt-1'>
-                            LIVE
+                        ) : (
+                          <div className='flex flex-col items-center gap-1'>
+                            <span className='text-sm font-bold text-muted-foreground/30'>VS</span>
+                            <Badge
+                              variant='outline'
+                              className='text-[10px] px-1.5 h-5 bg-background'
+                            >
+                              예정
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 팀 B */}
+                      <div
+                        className={cn(
+                          'flex-1 flex flex-col items-start text-left gap-1',
+                          isMatchDone && match.winnerTeamId === match.teamBId
+                            ? 'opacity-100'
+                            : 'opacity-80',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'text-sm md:text-base font-bold truncate w-full',
+                            isMatchDone && match.winnerTeamId === match.teamBId
+                              ? 'text-primary'
+                              : 'text-foreground',
+                          )}
+                        >
+                          {match.teamBName}
+                        </span>
+                        {match.teamBId === userTeamId && (
+                          <Badge
+                            variant='outline'
+                            className='text-[10px] h-4 px-1 border-blue-200 text-blue-600 bg-blue-50'
+                          >
+                            My Team
                           </Badge>
-                        </>
-                      ) : (
-                        <>
-                          <div className='text-xl font-semibold text-muted-foreground'>VS</div>
-                          <Badge variant='outline' className='text-[10px] h-4 px-2 mt-1'>
-                            예정
-                          </Badge>
-                        </>
-                      )}
+                        )}
+                      </div>
                     </div>
 
-                    {/* 팀 B */}
-                    <div
-                      className={cn(
-                        'flex-1 text-left',
-                        isMatchDone && match.winnerTeamId === match.teamBId
-                          ? 'font-bold text-slate-900'
-                          : 'text-slate-700',
-                      )}
-                    >
-                      <div className='text-sm font-semibold truncate'>{match.teamBName}</div>
-                      {match.teamBId === userTeamId && (
-                        <Badge variant='secondary' className='text-[9px] h-4 px-1 mt-1'>
-                          내 팀
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 하단 액션 버튼 */}
-                  {!isMatchDone && (
-                    <div className='mt-3 pt-3 border-t flex justify-end gap-2'>
-                      {isManager && (
+                    {/* 관리자 액션 버튼 (오버레이 형태 or 하단 배치) */}
+                    {!isMatchDone && (
+                      <div className='mt-4 flex justify-end gap-2 border-t border-border/50 pt-3'>
+                        {isManager && (
+                          <Button
+                            size='sm'
+                            variant='secondary'
+                            className='h-7 text-xs font-medium'
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onResultClick?.(match)
+                            }}
+                          >
+                            결과 입력
+                          </Button>
+                        )}
                         <Button
                           size='sm'
-                          variant='secondary'
-                          className='text-xs h-7'
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onResultClick?.(match)
-                          }}
+                          variant={isMatchLive ? 'default' : 'outline'}
+                          className='h-7 text-xs gap-1'
                         >
-                          결과 입력
+                          {isMatchLive ? '경기 보기' : '승부예측'}
+                          <ChevronRight className='h-3 w-3' />
                         </Button>
-                      )}
-                      <Button
-                        size='sm'
-                        variant={isMatchLive ? 'default' : 'outline'}
-                        className='text-xs h-7'
-                      >
-                        {isMatchLive ? '경기 보기' : '승부예측'}
-                      </Button>
-                    </div>
-                  )}
+                      </div>
+                    )}
+                  </div>
                 </Card>
               )
             })}

@@ -1,3 +1,4 @@
+import { useUser } from '@/contexts/UserContext'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Coins } from 'lucide-react'
 import { PredictionSuccess } from './PredictionSuccess'
@@ -5,6 +6,7 @@ import { PredictionForm } from './PredictionForm'
 import { usePredictionStore } from '@/stores/usePredictionStore'
 
 export function PredictionPanel({ matchData }) {
+  const { user } = useUser()
   const {
     selectedTeam,
     setSelectedTeam,
@@ -15,7 +17,9 @@ export function PredictionPanel({ matchData }) {
     submitPrediction,
   } = usePredictionStore()
 
-  const maxBet = Math.min(matchData.userPoints, 500)
+  // matchData의 포인트가 0이면 user 컨텍스트의 포인트를 사용
+  const userPoints = matchData.userPoints || user?.points || 0
+  const maxBet = Math.min(userPoints, 500)
 
   const handleSubmit = () => {
     submitPrediction(matchData)
@@ -28,7 +32,7 @@ export function PredictionPanel({ matchData }) {
           <Coins className='h-5 w-5 text-primary' />
           승부 예측
         </CardTitle>
-        <CardDescription>보유 포인트: {matchData.userPoints.toLocaleString()} P</CardDescription>
+        <CardDescription>보유 포인트: {userPoints.toLocaleString()} P</CardDescription>
       </CardHeader>
       <CardContent>
         {submitted ? (

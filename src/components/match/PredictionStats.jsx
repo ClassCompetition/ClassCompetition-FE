@@ -10,28 +10,36 @@ export function PredictionStats({ matchData }) {
           현재 예측 현황
         </CardTitle>
         <CardDescription>
-          {matchData.predictions.totalVotes}명 참여 | 총 {matchData.predictions.totalPoints.toLocaleString()} P 베팅
+          {(matchData.predictions?.totalBets || 0).toLocaleString()} P 베팅
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className='space-y-4'>
           <div className='flex items-center justify-between text-sm'>
             <span className='font-medium text-foreground'>{matchData.teamA.name}</span>
-            <span className='text-primary'>{matchData.predictions.teamA}%</span>
+            <span className='text-primary'>
+              {matchData.predictions.totalBets === 0 ? 50 : matchData.predictions.teamAPercent}%
+            </span>
           </div>
           <div className='relative h-4 overflow-hidden rounded-full bg-muted'>
             <div
               className='absolute left-0 top-0 h-full bg-primary transition-all'
-              style={{ width: `${matchData.predictions.teamA}%` }}
+              style={{
+                width: `${matchData.predictions.totalBets === 0 ? 50 : matchData.predictions.teamAPercent}%`,
+              }}
             />
             <div
               className='absolute right-0 top-0 h-full bg-accent transition-all'
-              style={{ width: `${matchData.predictions.teamB}%` }}
+              style={{
+                width: `${matchData.predictions.totalBets === 0 ? 50 : matchData.predictions.teamBPercent}%`,
+              }}
             />
           </div>
           <div className='flex items-center justify-between text-sm'>
             <span className='font-medium text-foreground'>{matchData.teamB.name}</span>
-            <span className='text-accent'>{matchData.predictions.teamB}%</span>
+            <span className='text-accent'>
+              {matchData.predictions.totalBets === 0 ? 50 : matchData.predictions.teamBPercent}%
+            </span>
           </div>
         </div>
       </CardContent>

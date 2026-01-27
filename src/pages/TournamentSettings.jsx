@@ -59,11 +59,24 @@ export default function TournamentSettings() {
         setLoading(true)
         setError(null)
 
-        const response = await tournamentService.getTournamentById(id)
-        const data = response.data.data
+        // 대회 정보와 모든 참가 팀(승인 대기 포함) 조회
+        const [tournamentResponse, participantsResponse] = await Promise.all([
+          tournamentService.getTournamentById(id),
+          tournamentService.getParticipants(id, 'ALL'), // 'ALL' = 승인된 팀 + 승인 대기 팀
+        ])
+
+        const data = tournamentResponse.data.data
+        const participants = participantsResponse.data.data
 
         setTournamentData(data)
-        setTeams(data.participants || [])
+
+        // 팀 상태 매핑 (백엔드: PENDING/APPROVED/REJECTED -> 프론트: pending/approved/cancelled/disqualified)
+        // 백엔드에서 joinStatus로 상태를 전달받음
+        const mappedTeams = participants.map((team) => ({
+          ...team,
+          status: (team.joinStatus || 'APPROVED').toLowerCase(),
+        }))
+        setTeams(mappedTeams)
 
         // Form states 초기화
         setName(data.name || '')
@@ -76,7 +89,7 @@ export default function TournamentSettings() {
         // Other settings...
         setMatchFormat(data.matchFormat || 'bo3')
         setScoreType(data.scoreType || 'set')
-        // ... (Make sure to load other settings if backend provides them)
+        setBracketGeneration(data.bracketGeneration || 'random')
       } catch (err) {
         console.error('Failed to fetch tournament:', err)
         setError(err.response?.data?.error?.message || '대회 정보를 불러오는데 실패했습니다.')
@@ -128,24 +141,38 @@ export default function TournamentSettings() {
     }
   }
 
-  const handleTeamAction = (teamId, action) => {
-    setTeams(
-      teams.map((team) => {
-        if (team.id === teamId) {
-          return {
-            ...team,
-            status:
-              action === 'approve'
-                ? 'approved'
-                : action === 'reject'
-                  ? 'cancelled'
-                  : 'disqualified',
-          }
+  const handleTeamAction = async (teamId, action) => {
+    try {
+      if (action === 'approve' || action === 'reject') {
+        const apiAction = action === 'approve' ? 'APPROVE' : 'REJECT'
+        await tournamentService.processParticipationRequest(id, {
+          teamId,
+          action: apiAction,
+        })
+
+        // 목록 새로고침
+        const res = await tournamentService.getParticipants(id, 'ALL')
+        const updatedTeams = res.data.data.map((team) => ({
+          ...team,
+          status: (team.joinStatus || 'APPROVED').toLowerCase(),
+        }))
+        setTeams(updatedTeams)
+
+        // 변경 감지 (알림용)
+        setHasChanges(true)
+      } else {
+        // 기존 로직 (UI만 변경하는 경우 - 현재는 API 연동이 되어야 함)
+        // 여기서는 실격(disqualify) 처리 등이 필요할 수 있음
+        // processParticipationRequest는 아직 승인/거절만 처리하므로 실격은 추후 구현 필요
+        // 우선 알림만
+        if (action === 'disqualify') {
+          alert('팀 실격 기능은 준비 중입니다.')
         }
-        return team
-      }),
-    )
-    handleChange()
+      }
+    } catch (err) {
+      console.error('Team action failed:', err)
+      alert('요청 처리에 실패했습니다.')
+    }
   }
 
   const scrollToSection = (sectionId) => {
@@ -156,7 +183,8 @@ export default function TournamentSettings() {
     }
   }
 
-  const isInProgress = tournamentData?.status === 'ONGOING'
+  const isInProgress =
+    ['ONGOING', 'ENDED'].includes(tournamentData?.status) || !!tournamentData?.bracketGeneration
 
   // ⭐ 로딩 상태
   if (loading) {
