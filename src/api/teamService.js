@@ -56,7 +56,7 @@ export const teamService = {
    * @returns {Promise}
    */
   approveRequest: (teamId, requestId) => {
-    return apiClient.post(`/teams/${teamId}/requests/${requestId}/approve`)
+    return apiClient.post(`/teams/${teamId}/approve/${requestId}`)
   },
 
   /**
@@ -66,7 +66,7 @@ export const teamService = {
    * @returns {Promise}
    */
   rejectRequest: (teamId, requestId) => {
-    return apiClient.post(`/teams/${teamId}/requests/${requestId}/reject`)
+    return apiClient.post(`/teams/${teamId}/reject/${requestId}`)
   },
 }
 
