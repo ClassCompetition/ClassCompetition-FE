@@ -10,7 +10,7 @@ export const userService = {
    * @returns {Promise} 사용자 프로필 정보
    */
   getProfile: () => {
-    return apiClient.get('/api/users/profile')
+    return apiClient.get('/users/profile')
   },
 
   /**
@@ -19,7 +19,7 @@ export const userService = {
    * @returns {Promise} 수정된 프로필 정보
    */
   updateProfile: (data) => {
-    return apiClient.put('/api/users/profile', data)
+    return apiClient.put('/users/profile', data)
   },
 
   /**
@@ -46,7 +46,7 @@ export const userService = {
    * @returns {Promise} 사용자 통계 (경기 수, 승률 등)
    */
   getMyStats: () => {
-    return apiClient.get('/api/users/stats')
+    return apiClient.get('/users/stats')
   },
 
   /**
@@ -55,7 +55,7 @@ export const userService = {
    * @returns {Promise} 활동 내역
    */
   getMyActivity: (params = {}) => {
-    return apiClient.get('/api/users/activity', { params })
+    return apiClient.get('/users/activity', { params })
   },
 
   /**
@@ -67,7 +67,7 @@ export const userService = {
     const formData = new FormData()
     formData.append('image', file)
 
-    return apiClient.post('/api/upload/image', formData, {
+    return apiClient.post('/upload/image', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

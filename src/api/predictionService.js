@@ -11,7 +11,7 @@ export const predictionService = {
    * @returns {Promise} 생성된 예측 정보
    */
   createPrediction: (data) => {
-    return apiClient.post('/api/predictions', data)
+    return apiClient.post('/predictions', data)
   },
 
   /**
@@ -20,7 +20,7 @@ export const predictionService = {
    * @returns {Promise} 내 예측 목록
    */
   getMyPredictions: (params = {}) => {
-    return apiClient.get('/api/predictions/my', { params })
+    return apiClient.get('/predictions/my', { params })
   },
 
   /**
@@ -65,7 +65,7 @@ export const predictionService = {
    * @returns {Promise} 사용자의 전체 예측 통계
    */
   getMyStats: () => {
-    return apiClient.get('/api/predictions/stats')
+    return apiClient.get('/predictions/stats')
   },
 
   /**
@@ -74,7 +74,7 @@ export const predictionService = {
    * @returns {Promise} 리더보드
    */
   getLeaderboard: (params = {}) => {
-    return apiClient.get('/api/predictions/leaderboard', { params })
+    return apiClient.get('/predictions/leaderboard', { params })
   },
 }
 

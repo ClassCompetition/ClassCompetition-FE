@@ -11,7 +11,7 @@ export const tournamentService = {
    * @returns {Promise} 대회 목록
    */
   getTournaments: (params = {}) => {
-    return apiClient.get('/api/tournaments', { params })
+    return apiClient.get('/tournaments', { params })
   },
 
   /**
@@ -20,7 +20,7 @@ export const tournamentService = {
    * @returns {Promise} 생성된 대회 정보
    */
   createTournament: (data) => {
-    return apiClient.post('/api/tournaments', data)
+    return apiClient.post('/tournaments', data)
   },
 
   /**

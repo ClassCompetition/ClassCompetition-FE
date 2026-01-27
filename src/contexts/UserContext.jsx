@@ -41,7 +41,7 @@ export function UserProvider({ children }) {
   // 로그인 함수
   const login = async (email, password) => {
     try {
-      const response = await apiClient.post('/api/auth/social-login', { email, password })
+      const response = await apiClient.post('/auth/social-login', { email, password })
       if (response.data.success) {
         const { user, token } = response.data.data
 
@@ -129,7 +129,7 @@ export function UserProvider({ children }) {
 
   const socialLogin = async (provider, providerData) => {
     try {
-      const response = await apiClient.post('api/auth/social-login', {
+      const response = await apiClient.post('/auth/social-login', {
         provider,
         ...providerData, // email, name, providerId
       })

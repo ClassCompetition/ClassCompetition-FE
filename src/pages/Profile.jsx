@@ -136,8 +136,8 @@ export default function Profile() {
       formData.append('image', file)
 
       // Step 1: 이미지 업로드 (Proxy will handle /api -> localhost:3000)
-      // uploadRouter.js가 /image 경로를 사용하므로 /api/upload/image 호출
-      const uploadResponse = await apiClient.post('/api/upload/image', formData, {
+      // uploadRouter.js가 /image 경로를 사용하므로 /upload/image 호출
+      const uploadResponse = await apiClient.post('/upload/image', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },

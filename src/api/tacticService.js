@@ -11,7 +11,7 @@ export const tacticService = {
    * @returns {Promise} 전술 목록
    */
   getTactics: (params = {}) => {
-    return apiClient.get('/api/tactics', { params })
+    return apiClient.get('/tactics', { params })
   },
 
   /**
@@ -29,7 +29,7 @@ export const tacticService = {
    * @returns {Promise} 생성된 전술
    */
   createTactic: (data) => {
-    return apiClient.post('/api/tactics', data)
+    return apiClient.post('/tactics', data)
   },
 
   /**

@@ -11,7 +11,7 @@ export const matchService = {
    * @returns {Promise} 경기 목록
    */
   getMatches: (params = {}) => {
-    return apiClient.get('/api/matches', { params })
+    return apiClient.get('/matches', { params })
   },
 
   /**
@@ -29,7 +29,7 @@ export const matchService = {
    * @returns {Promise} 생성된 경기 정보
    */
   createMatch: (data) => {
-    return apiClient.post('/api/matches', data)
+    return apiClient.post('/matches', data)
   },
 
   /**

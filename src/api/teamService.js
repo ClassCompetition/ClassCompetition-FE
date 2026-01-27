@@ -10,7 +10,7 @@ export const teamService = {
    * @returns {Promise} 내 팀 목록
    */
   getMyTeams: () => {
-    return apiClient.get('/api/teams')
+    return apiClient.get('/teams')
   },
 
   /**
@@ -19,7 +19,7 @@ export const teamService = {
    * @returns {Promise} 생성된 팀 정보
    */
   createTeam: (data) => {
-    return apiClient.post('/api/teams', data)
+    return apiClient.post('/teams', data)
   },
 
   /**
@@ -28,7 +28,7 @@ export const teamService = {
    * @returns {Promise} 팀 상세 정보
    */
   getTeamById: (id) => {
-    return apiClient.get(`/api/teams/${id}`)
+    return apiClient.get(`/teams/${id}`)
   },
 
   /**
@@ -37,7 +37,7 @@ export const teamService = {
    * @returns {Promise} 검색된 팀 정보
    */
   seekTeam: (params) => {
-    return apiClient.get('/api/teams/seek', { params })
+    return apiClient.get('/teams/seek', { params })
   },
 
   /**
@@ -46,7 +46,7 @@ export const teamService = {
    * @returns {Promise} 신청 결과
    */
   joinTeam: (data) => {
-    return apiClient.post('/api/teams/join', data)
+    return apiClient.post('/teams/join', data)
   },
 
   /**
@@ -56,7 +56,7 @@ export const teamService = {
    * @returns {Promise}
    */
   approveRequest: (teamId, requestId) => {
-    return apiClient.post(`/api/teams/${teamId}/requests/${requestId}/approve`)
+    return apiClient.post(`/teams/${teamId}/requests/${requestId}/approve`)
   },
 
   /**
@@ -66,7 +66,7 @@ export const teamService = {
    * @returns {Promise}
    */
   rejectRequest: (teamId, requestId) => {
-    return apiClient.post(`/api/teams/${teamId}/requests/${requestId}/reject`)
+    return apiClient.post(`/teams/${teamId}/requests/${requestId}/reject`)
   },
 }
 
