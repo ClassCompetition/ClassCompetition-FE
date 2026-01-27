@@ -27,6 +27,7 @@ const navigation = [
 export function Sidebar({ className, collapsed = false, onToggleCollapse }) {
   const location = useLocation()
   const pathname = location.pathname
+  const { user } = useUser()
 
   return (
     <div
@@ -84,7 +85,9 @@ export function Sidebar({ className, collapsed = false, onToggleCollapse }) {
             <div className='text-xs font-medium mb-1 text-muted-foreground whitespace-nowrap'>
               보유 포인트
             </div>
-            <div className='text-lg font-bold text-primary'>1,500 P</div>
+            <div className='text-lg font-bold text-primary'>
+              {user?.points ? user.points.toLocaleString() : '0'} P
+            </div>
           </div>
         ) : (
           <div className='flex justify-center items-center h-10'>

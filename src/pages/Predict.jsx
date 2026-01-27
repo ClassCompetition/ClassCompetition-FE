@@ -232,7 +232,7 @@ export default function PredictionsPage() {
 
         <Card className='bg-primary/10 border-primary/20 min-w-[200px]'>
           <CardContent className='p-4 flex items-center justify-between'>
-            <span className='font-semibold text-primary-foreground/80 text-sm'>내 보유 포인트</span>
+            <span className='font-semibold text-primary text-sm'>내 보유 포인트</span>
             <div className='flex items-center gap-2 font-bold text-xl text-primary'>
               <Coins className='w-5 h-5 fill-current' />
               {(user?.points || 0).toLocaleString()} P
@@ -258,12 +258,8 @@ export default function PredictionsPage() {
             const winnerId = match.winnerId
 
             // 배당률 (가상 계산: 100 / 퍼센트)
-            const ratioA = (
-              stats.teamAPercent === 0 ? 1.0 : 100 / stats.teamAPercent
-            ).toFixed(2)
-            const ratioB = (
-              stats.teamBPercent === 0 ? 1.0 : 100 / stats.teamBPercent
-            ).toFixed(2)
+            const ratioA = (stats.teamAPercent === 0 ? 1.0 : 100 / stats.teamAPercent).toFixed(2)
+            const ratioB = (stats.teamBPercent === 0 ? 1.0 : 100 / stats.teamBPercent).toFixed(2)
 
             return (
               <Card
