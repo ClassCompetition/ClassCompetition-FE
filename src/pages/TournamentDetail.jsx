@@ -16,8 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ArrowLeft, Calendar, Trophy, Users, Target, Lock, Loader2 } from 'lucide-react'
-import { tournamentService } from '@/api'
-import { MOCK_TEAMS, MOCK_SAVED_TACTICS, CURRENT_USER } from '@/data/mockData'
+import { tournamentService, teamService, tacticService } from '@/api'
 import { TournamentBracket } from '@/components/tournament/TournamentBracket'
 import { LeagueStandings } from '@/components/tournament/LeagueStandings'
 import { LeagueMatches } from '@/components/tournament/LeagueMatches'
@@ -40,6 +39,7 @@ export default function TournamentDetail() {
   const [leagueStandings, setLeagueStandings] = useState([])
   const [leagueMatches, setLeagueMatches] = useState([])
   const [participatingTeams, setParticipatingTeams] = useState([])
+  const [myTeams, setMyTeams] = useState([]) // 사용자 팀 목록
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -87,19 +87,30 @@ export default function TournamentDetail() {
       }
     }
 
+    const fetchMyTeams = async () => {
+      if (!user) return
+      try {
+        const res = await teamService.getMyTeams()
+        setMyTeams(res.data.data || [])
+      } catch (err) {
+        console.error('Failed to fetch my teams:', err)
+      }
+    }
+
     if (id) {
       fetchTournament()
     }
-  }, [id])
+    fetchMyTeams()
+  }, [id, user])
 
-  // 사용자의 팀 찾기 (mockData에서 currentUserRole이 leader인 팀)
+  // 사용자의 팀 찾기 (Leader인 팀)
   const myLeadingTeam = useMemo(() => {
-    return MOCK_TEAMS.find((t) => t.currentUserRole === 'leader')
-  }, [])
+    return myTeams.find((t) => t.role === 'leader')
+  }, [myTeams])
 
   const userTeams = useMemo(() => {
-    return MOCK_TEAMS.filter((t) => t.currentUserRole)
-  }, [])
+    return myTeams
+  }, [myTeams])
 
   // 현재 사용자가 이 대회에 참가 중인지 확인
   const isParticipating = useMemo(() => {
@@ -128,35 +139,74 @@ export default function TournamentDetail() {
   }, [isParticipating, userTeams, participatingTeams])
 
   // 참가 신청 핸들러
-  const handleApply = () => {
+  const handleApply = async () => {
+    if (!myLeadingTeam) return
+
     if (tournament.isPrivate) {
       if (inviteCodeInput !== tournament.inviteCode) {
         setApplyError('초대 코드가 일치하지 않습니다.')
         return
       }
     }
-    // 성공 시 로직 (실제로는 API 호출)
-    alert('참가 신청이 완료되었습니다! (Team ID: ' + myLeadingTeam?.id + ')')
-    setIsApplyModalOpen(false)
-    setInviteCodeInput('')
-    // 리로드 or 상태 업데이트 필요 (여기선 mock이므로 생략)
+
+    try {
+      await tournamentService.joinTournament(id, {
+        teamId: myLeadingTeam.id,
+        inviteCode: inviteCodeInput,
+      })
+      alert('참가 신청이 완료되었습니다!')
+      setIsApplyModalOpen(false)
+      setInviteCodeInput('')
+
+      // 참가 팀 목록 새로고침
+      const participantsRes = await tournamentService.getParticipants(id)
+      setParticipatingTeams(participantsRes.data.data || [])
+    } catch (err) {
+      console.error('Join tournament failed:', err)
+      setApplyError(err.response?.data?.error?.message || '참가 신청에 실패했습니다.')
+    }
   }
 
-  // 선택된 팀 정보 및 전술
-  const selectedTeamData = useMemo(() => {
-    if (!selectedTeamId || !participatingTeams || participatingTeams.length === 0) return null
-    const team = participatingTeams.find((t) => t.id === selectedTeamId)
-    if (!team) return null
+  // 선택된 팀 정보 및 전술 fetching
+  const [selectedTeamInfo, setSelectedTeamInfo] = useState(null)
 
-    // TODO: 전술 데이터는 현재 백엔드 API가 없으므로 임시로 MOCK 사용
-    const tactic = MOCK_SAVED_TACTICS.find((t) => t.id === team?.representativeTacticId)
-    const isMyTeam =
-      team?.members?.some((m) => m.id === CURRENT_USER.id) || team?.id === myLeadingTeam?.id
+  useEffect(() => {
+    const fetchTeamDetails = async () => {
+      if (!selectedTeamId || !participatingTeams) {
+        setSelectedTeamInfo(null)
+        return
+      }
 
-    const canViewTactic = isMyTeam || isManager || tactic?.isPublic
+      const team = participatingTeams.find((t) => t.id === selectedTeamId)
+      if (!team) return
 
-    return { team, tactic: tactic ? { ...tactic, isLocked: !canViewTactic } : null }
-  }, [selectedTeamId, participatingTeams, myLeadingTeam, isManager])
+      try {
+        let tactic = null
+        // 팀의 대표 전술 ID가 있다면 조회
+        if (team.representativeTacticId) {
+          const res = await tacticService
+            .getTacticById(team.representativeTacticId)
+            .catch(() => null)
+          tactic = res?.data?.data
+        }
+
+        // 권한 확인 (내 팀 or 관리자 or 공개 전술)
+        const isMyTeam =
+          team.members?.some((m) => m.id === user?.id) || team.id === myLeadingTeam?.id
+        const canViewTactic = isMyTeam || isManager || tactic?.isPublic
+
+        setSelectedTeamInfo({
+          team,
+          tactic: tactic ? { ...tactic, isLocked: !canViewTactic } : null,
+        })
+      } catch (err) {
+        console.error('Failed to fetch team details:', err)
+        setSelectedTeamInfo({ team, tactic: null })
+      }
+    }
+
+    fetchTeamDetails()
+  }, [selectedTeamId, participatingTeams, myLeadingTeam, isManager, user])
 
   // 필터링된 팀 목록
   const filteredTeams = useMemo(() => {
@@ -584,9 +634,9 @@ export default function TournamentDetail() {
       <Dialog open={!!selectedTeamId} onOpenChange={() => setSelectedTeamId(null)}>
         <DialogContent className='max-w-4xl max-h-[90vh] overflow-y-auto'>
           <DialogHeader>
-            <DialogTitle>{selectedTeamData?.team?.name}</DialogTitle>
+            <DialogTitle>{selectedTeamInfo?.team?.name}</DialogTitle>
             <DialogDescription>
-              {selectedTeamData?.team?.description || '팀 설명이 없습니다.'}
+              {selectedTeamInfo?.team?.description || '팀 설명이 없습니다.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -595,7 +645,7 @@ export default function TournamentDetail() {
             <div>
               <h4 className='mb-2 font-medium'>팀 멤버</h4>
               <div className='flex flex-wrap gap-2'>
-                {selectedTeamData?.team?.members.map((member) => (
+                {selectedTeamInfo?.team?.members?.map((member) => (
                   <Badge key={member.id} variant='secondary'>
                     {member.name} ({member.position}){member.role === 'leader' && ' 👑'}
                   </Badge>
@@ -607,13 +657,13 @@ export default function TournamentDetail() {
             <div>
               <div className='mb-2 flex items-center justify-between'>
                 <h4 className='font-medium'>대표 전술</h4>
-                {selectedTeamData?.tactic && (
-                  <Badge variant='outline'>{selectedTeamData.tactic.name}</Badge>
+                {selectedTeamInfo?.tactic && (
+                  <Badge variant='outline'>{selectedTeamInfo.tactic.name}</Badge>
                 )}
               </div>
               <TacticalBoardPreview
-                tactic={selectedTeamData?.tactic}
-                isLocked={selectedTeamData?.tactic?.isLocked}
+                tactic={selectedTeamInfo?.tactic}
+                isLocked={selectedTeamInfo?.tactic?.isLocked}
               />
             </div>
           </div>
