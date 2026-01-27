@@ -1,18 +1,15 @@
+// src/pages/Teams.jsx
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import apiClient from '@/api/api' // API 클라이언트 임포트
+
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Users, Plus, Search, Gamepad2, Target, Crown, UserPlus } from 'lucide-react'
+import { Users, Plus, Search, Gamepad2, Target, Crown, UserPlus, Loader2 } from 'lucide-react'
 
-// Mock data
-import { MOCK_TEAMS } from '@/data/mockData'
-
-// Mock data: Filter teams where the user is a leader or member
-const myTeams = MOCK_TEAMS.filter(
-  (team) => team.currentUserRole === 'leader' || team.currentUserRole === 'member',
-)
-
+// 스포츠 아이콘 매핑
 const getSportIcon = (sportType) => {
   switch (sportType) {
     case 'lol':
@@ -23,6 +20,41 @@ const getSportIcon = (sportType) => {
 }
 
 export default function Teams() {
+  const [teams, setTeams] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+
+  // 1. 팀 목록 불러오기
+  useEffect(() => {
+    const fetchMyTeams = async () => {
+      try {
+        const response = await apiClient.get('/teams') // GET /api/teams
+        if (response.data.success) {
+          setTeams(response.data.data)
+        }
+      } catch (error) {
+        console.error('팀 목록 로딩 실패:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchMyTeams()
+  }, [])
+
+  // 2. 검색 필터링 (클라이언트 사이드)
+  const filteredTeams = teams.filter((team) =>
+    team.name.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  if (loading) {
+    return (
+      <div className='flex h-[50vh] items-center justify-center'>
+        <Loader2 className='h-8 w-8 animate-spin text-primary' />
+      </div>
+    )
+  }
+
   return (
     <div className='space-y-6'>
       {/* Header */}
@@ -50,12 +82,17 @@ export default function Teams() {
       {/* Search */}
       <div className='relative max-w-md'>
         <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
-        <Input placeholder='팀 이름으로 검색...' className='pl-10' />
+        <Input 
+          placeholder='팀 이름으로 검색...' 
+          className='pl-10' 
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
       </div>
 
       {/* Teams Grid */}
       <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-3'>
-        {myTeams.map((team) => {
+        {filteredTeams.map((team) => {
           const SportIcon = getSportIcon(team.sportType)
           return (
             <Link key={team.id} to={`/dashboard/teams/${team.id}`}>
@@ -105,23 +142,16 @@ export default function Teams() {
                       <p className='text-xs text-muted-foreground'>승률</p>
                     </div>
                   </div>
-                  {/* Pending Requests */}
-                  {team.currentUserRole === 'leader' && team.pendingRequests?.length > 0 && (
-                    <div className='flex items-center justify-between rounded-lg bg-accent/10 p-3'>
-                      <span className='text-sm text-accent'>대기 중인 가입 신청</span>
-                      <Badge className='bg-accent text-accent-foreground'>
-                        {team.pendingRequests.length}명
-                      </Badge>
-                    </div>
-                  )}
-                  {/* Members Progress */}
+                  
+                  {/* Members Count (API returns memberCount) */}
                   <div className='space-y-2 mt-auto'>
                     <div className='flex items-center bottom-0.5 justify-between text-sm'>
                       <span className='flex items-center gap-1 text-muted-foreground'>
                         <Users className='h-4 w-4' />
                         팀원
                       </span>
-                      <span className='text-foreground'>{team.members.length}명</span>
+                      {/* 백엔드 필드명: memberCount */}
+                      <span className='text-foreground'>{team.memberCount}명</span>
                     </div>
                   </div>
                 </CardContent>
@@ -131,29 +161,33 @@ export default function Teams() {
         })}
       </div>
 
-      {/* Empty State (if no teams) */}
-      {myTeams.length === 0 && (
+      {/* Empty State */}
+      {!loading && filteredTeams.length === 0 && (
         <Card className='border-dashed border-border bg-card/50'>
           <CardContent className='flex flex-col items-center justify-center py-12'>
             <div className='flex h-16 w-16 items-center justify-center rounded-full bg-muted'>
               <Users className='h-8 w-8 text-muted-foreground' />
             </div>
             <h3 className='mt-4 text-lg font-semibold text-foreground'>
-              아직 참여 중인 팀이 없습니다
+              {searchTerm ? '검색 결과가 없습니다' : '아직 참여 중인 팀이 없습니다'}
             </h3>
             <p className='mt-2 text-center text-sm text-muted-foreground'>
-              새로운 팀을 만들거나 초대 코드로 팀에 참가하세요.
+              {searchTerm 
+                ? '다른 키워드로 검색해보세요.' 
+                : '새로운 팀을 만들거나 초대 코드로 팀에 참가하세요.'}
             </p>
-            <div className='mt-6 flex gap-2'>
-              <Link to='/dashboard/teams/join'>
-                <Button variant='outline'>팀 참가하기</Button>
-              </Link>
-              <Link to='/dashboard/teams/create'>
-                <Button className='bg-primary text-primary-foreground hover:bg-primary/90'>
-                  팀 만들기
-                </Button>
-              </Link>
-            </div>
+            {!searchTerm && (
+              <div className='mt-6 flex gap-2'>
+                <Link to='/dashboard/teams/join'>
+                  <Button variant='outline'>팀 참가하기</Button>
+                </Link>
+                <Link to='/dashboard/teams/create'>
+                  <Button className='bg-primary text-primary-foreground hover:bg-primary/90'>
+                    팀 만들기
+                  </Button>
+                </Link>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

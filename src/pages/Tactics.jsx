@@ -1,77 +1,101 @@
+// src/pages/Tactics.jsx
 import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import apiClient from '@/api/api' // API 연결
+import { useUser } from '@/contexts/UserContext' // 유저 정보
+
 import { TacticsHub } from '@/components/tactics/TacticsHub'
 import { TeamTacticsList } from '@/components/tactics/TeamTacticsList'
 import { TacticsEditorContainer } from '@/components/tactics/TacticsEditorContainer'
-import { CURRENT_USER, MOCK_SAVED_TACTICS } from '@/data/mockData'
+import { Loader2 } from 'lucide-react'
 
 export default function Tactics() {
   const location = useLocation()
-  const [view, setView] = useState('hub')
+  const { user } = useUser()
+  
+  const [view, setView] = useState('hub') // 'hub' | 'list' | 'editor'
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [selectedTacticId, setSelectedTacticId] = useState(null)
+  const [tacticsList, setTacticsList] = useState([]) // ⭐️ API에서 불러온 전술 목록
+  const [loading, setLoading] = useState(false)
+  
+  // [핵심] 읽기 전용 모드
+  const [isReadOnly, setIsReadOnly] = useState(false)
 
-  // URL state로 들어온 값이 있으면 처리
+  // 1. 초기 로드 (URL state로 팀 정보가 넘어오면 바로 리스트 진입)
   useEffect(() => {
-    if (location.state?.teamId) {
-      // MOCK_TEAMS 찾기 로직이 필요한데, 여기서는 selectedTeam에 team 객체 전체가 필요함.
-      // 하지만 TacticsHub에서 MOCK_TEAMS를 불러오고 있음.
-      // 여기서도 데이터를 import하거나, 이전 페이지에서 객체를 넘겨주어야 함.
-      // 지금은 일단 location.state.team 객체가 있다고 가정하거나, mockData에서 찾음.
+    if (location.state?.team) {
       const team = location.state.team
-      if (team) {
-        setSelectedTeam(team)
-        setView('list')
-      }
+      setSelectedTeam(team)
+      setView('list')
+      fetchTactics(team.id) // 해당 팀의 전술 로드
     }
   }, [location.state])
 
-  // [핵심] 읽기 전용 모드 상태 추가
-  const [isReadOnly, setIsReadOnly] = useState(false)
+  // 2. 전술 목록 불러오기 (API)
+  const fetchTactics = async (teamId = null) => {
+    setLoading(true)
+    try {
+      // 팀 ID가 있으면 팀 전술, 없으면 개인 전술 조회
+      const query = teamId ? `?teamId=${teamId}` : ''
+      const response = await apiClient.get(`/tactics${query}`)
+      
+      if (response.data.success) {
+        setTacticsList(response.data.data)
+      }
+    } catch (error) {
+      console.error("전술 로딩 실패:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
 
-  // 1. Hub -> Sandbox
+  // A. Hub -> Sandbox (개인 연습장)
   const handleGoToSandbox = () => {
     setSelectedTeam(null)
     setSelectedTacticId(null)
-    setIsReadOnly(false) // 연습장은 항상 수정 가능
+    setIsReadOnly(false)
     setView('editor')
   }
 
-  // 2. Hub -> List
+  // B. Hub -> List (팀 전술 목록 보기)
   const handleViewTeamTactics = (team) => {
     setSelectedTeam(team)
     setView('list')
+    fetchTactics(team.id) // API 호출
   }
 
-  // 3. Hub/List -> Editor (새 전술 생성)
+  // C. Hub/List -> Editor (새 전술 생성)
   const handleCreateNewTactic = (team) => {
     setSelectedTeam(team)
     setSelectedTacticId(null)
-    setIsReadOnly(false) // 새 전술은 수정 가능
+    setIsReadOnly(false)
     setView('editor')
   }
 
-  // 4. List -> Editor (기존 전술 열기)
+  // D. List -> Editor (기존 전술 열기)
   const handleOpenTactic = (team, tacticId) => {
-    // 전술 찾기
-    const targetTactic = MOCK_SAVED_TACTICS.find((t) => t.id === tacticId)
-
-    // 내 것인지 확인 (없으면 안전하게 false)
-    const isMine = targetTactic ? targetTactic.creatorId === CURRENT_USER.id : false
+    const targetTactic = tacticsList.find((t) => t.id === tacticId)
+    
+    // 내 전술인지 확인 (creatorId 비교)
+    // 주의: 백엔드는 number, user.id는 string일 수 있음
+    const isMine = targetTactic ? targetTactic.creatorId == user.id : false
 
     setSelectedTeam(team)
     setSelectedTacticId(tacticId)
-
-    // [핵심] 내 것이 아니면 읽기 전용(true), 내 것이면 수정 가능(false)
-    setIsReadOnly(!isMine)
-
+    setIsReadOnly(!isMine) // 남의 것은 읽기 전용
     setView('editor')
   }
 
   // 뒤로 가기
   const handleBack = () => {
     if (view === 'editor') {
-      selectedTeam ? setView('list') : setView('hub')
+      if (selectedTeam) {
+        setView('list')
+        fetchTactics(selectedTeam.id) // 목록 갱신
+      } else {
+        setView('hub')
+      }
     } else if (view === 'list') {
       setView('hub')
       setSelectedTeam(null)
@@ -83,7 +107,7 @@ export default function Tactics() {
     return (
       <TacticsHub
         onNavigateSandbox={handleGoToSandbox}
-        onViewTeamTactics={handleViewTeamTactics}
+        onViewTeamTactics={handleViewTeamTactics} // 여기선 내 팀 목록이 필요함 (API 연결 필요)
         onCreateNewTactic={handleCreateNewTactic}
       />
     )
@@ -93,8 +117,9 @@ export default function Tactics() {
     return (
       <TeamTacticsList
         team={selectedTeam}
-        currentUser={CURRENT_USER} // 유저 정보 전달
-        savedTactics={MOCK_SAVED_TACTICS} // 전술 목록 전달
+        currentUser={user}
+        savedTactics={tacticsList} // ⭐️ API 데이터 전달
+        loading={loading}
         onBack={handleBack}
         onOpenTactic={handleOpenTactic}
         onCreateNew={handleCreateNewTactic}
@@ -106,8 +131,9 @@ export default function Tactics() {
     <TacticsEditorContainer
       mode={selectedTeam ? 'team' : 'sandbox'}
       team={selectedTeam}
-      initialData={MOCK_SAVED_TACTICS.find((t) => t.id === selectedTacticId)}
-      isReadOnly={isReadOnly} // [핵심] 읽기 전용 여부 전달
+      // 수정 모드면 리스트에서 찾아서 전달, 새 전술이면 null
+      initialData={tacticsList.find((t) => t.id === selectedTacticId)}
+      isReadOnly={isReadOnly}
       onBack={handleBack}
     />
   )

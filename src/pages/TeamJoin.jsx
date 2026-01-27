@@ -1,5 +1,7 @@
+// src/pages/TeamJoin.jsx
 import { useState, useEffect } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
+import apiClient from '@/api/api' // API 연결
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
@@ -9,60 +11,21 @@ import { ApplicationForm } from '@/components/team-join/ApplicationForm'
 import { JoinSuccessMessage } from '@/components/team-join/JoinSuccessMessage'
 import { useUser } from '@/contexts/UserContext'
 
-const mockTeams = {
-  EAGLE2026: {
-    id: '4',
-    name: '전자 Eagles',
-    sport: 'LoL',
-    sportType: 'lol',
-    members: 4,
-    maxMembers: 5,
-    leader: '김철수',
-    description: '전자공학과 LoL 동아리입니다.',
-  },
-  SOCCER2026: {
-    id: '5',
-    name: '기계 FC',
-    sport: '축구',
-    sportType: 'soccer',
-    members: 8,
-    maxMembers: 11,
-    leader: '이영희',
-    description: '기계공학과 축구 동아리입니다.',
-  },
-  FUTSAL2026: {
-    id: '6',
-    name: '화학 풋살',
-    sport: '풋살',
-    sportType: 'futsal',
-    members: 3,
-    maxMembers: 5,
-    leader: '박민수',
-    description: '화학과 풋살 동아리입니다.',
-  },
-  BASKET2026: {
-    id: '7',
-    name: '물리 Ballers',
-    sport: '농구',
-    sportType: 'basketball',
-    members: 4,
-    maxMembers: 5,
-    leader: '정수진',
-    description: '물리학과 농구 동아리입니다.',
-  },
-}
-
 export default function TeamJoin() {
   const navigate = useNavigate()
   const { user } = useUser()
   const [searchParams] = useSearchParams()
+  
+  // 상태 관리
   const [inviteCode, setInviteCode] = useState(searchParams.get('inviteCode') || '')
   const [searchResult, setSearchResult] = useState(null)
   const [isSearching, setIsSearching] = useState(false)
   const [isJoining, setIsJoining] = useState(false)
   const [joined, setJoined] = useState(false)
   const [showApplicationForm, setShowApplicationForm] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
+  // 지원서 폼 상태
   const [selectedPosition, setSelectedPosition] = useState('')
   const [tier, setTier] = useState('')
   const [mainChampions, setMainChampions] = useState('')
@@ -70,42 +33,44 @@ export default function TeamJoin() {
   const [height, setHeight] = useState('')
   const [introduction, setIntroduction] = useState('')
 
-  // 프로필에서 기본값 로드
+  // 유저 프로필 정보 불러오기 (자동 채움)
   useEffect(() => {
-    if (searchResult && user.sportProfiles) {
-      if (searchResult.sportType === 'lol') {
-        // LoL 프로필 로드
-        const lolProfile = user.sportProfiles.lol
-        if (lolProfile) {
-          setSelectedPosition(lolProfile.mainLane || '')
-          setTier(lolProfile.tier || '')
-          setMainChampions(lolProfile.mainChampions || '')
-        }
-      } else {
-        // 일반 스포츠 프로필 로드 (축구, 풋살, 농구)
-        const generalProfile = user.sportProfiles.general
-        if (generalProfile) {
-          setSelectedPosition(generalProfile.mainPosition || '')
-          setPreferredFoot(generalProfile.mainFoot || '')
-          setHeight(generalProfile.height || '')
+    if (searchResult && user?.profiles) {
+      const type = searchResult.sportType // 'lol', 'soccer' ...
+      const userProfile = user.profiles[type]
+
+      if (userProfile) {
+        setSelectedPosition(userProfile.position || '')
+        if (type === 'lol') {
+          setTier(userProfile.tier || '')
+          setMainChampions(userProfile.champions || '')
+        } else if (type === 'soccer' || type === 'futsal') {
+          // preferredFoot 등의 정보가 DB에 있다면 여기서 매핑
         }
       }
     }
-  }, [searchResult, user.sportProfiles])
+  }, [searchResult, user])
 
+  // 1. 팀 검색 핸들러
   const handleSearch = async () => {
     if (!inviteCode) return
     setIsSearching(true)
     setSearchResult(null)
+    setErrorMsg('')
     setShowApplicationForm(false)
 
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    const foundTeam = mockTeams[inviteCode.toUpperCase()]
-    if (foundTeam) {
-      setSearchResult(foundTeam)
+    try {
+      const response = await apiClient.get(`/teams/seek?inviteCode=${inviteCode}`)
+      if (response.data.success) {
+        setSearchResult(response.data.data)
+      }
+    } catch (error) {
+      console.error(error)
+      setErrorMsg(error.response?.data?.error?.message || '팀을 찾을 수 없습니다.')
+      setSearchResult(null)
+    } finally {
+      setIsSearching(false)
     }
-    setIsSearching(false)
   }
 
   const resetForm = () => {
@@ -125,50 +90,36 @@ export default function TeamJoin() {
   const isFormValid = () => {
     if (!searchResult) return false
     if (!selectedPosition) return false
-
-    switch (searchResult.sportType) {
-      case 'lol':
-        return tier !== '' && mainChampions !== ''
-      case 'soccer':
-      case 'futsal':
-        return preferredFoot !== ''
-      case 'basketball':
-        return height !== ''
-      default:
-        return true
-    }
+    // 추가적인 유효성 검사가 필요하면 여기에 작성
+    return true
   }
 
+  // 2. 가입 신청 핸들러
   const handleJoin = async () => {
     if (!searchResult || !isFormValid()) return
     setIsJoining(true)
 
-    const applicationData = {
-      teamId: searchResult.id,
-      position: selectedPosition,
-      introduction,
-      ...(searchResult.sportType === 'lol' && {
-        tier,
-        mainChampions: mainChampions.split(',').map((c) => c.trim()),
-      }),
-      ...((searchResult.sportType === 'soccer' || searchResult.sportType === 'futsal') && {
-        preferredFoot,
-      }),
-      ...(searchResult.sportType === 'basketball' && {
-        height: Number.parseInt(height),
-      }),
+    try {
+      // POST /api/teams/join 호출
+      // 백엔드는 inviteCode와 position만 필수로 받음
+      const response = await apiClient.post('/teams/join', {
+        inviteCode: searchResult.inviteCode || inviteCode, // 검색했던 코드 사용
+        position: selectedPosition,
+        // (선택) tier, introduction 등은 백엔드 스키마 확장에 따라 추가 전송 가능
+      })
+
+      if (response.data.success) {
+        setJoined(true)
+        setTimeout(() => {
+          navigate('/dashboard/teams')
+        }, 1500)
+      }
+    } catch (error) {
+      console.error(error)
+      alert(error.response?.data?.error?.message || '가입 신청에 실패했습니다.')
+    } finally {
+      setIsJoining(false)
     }
-
-    console.log('Application data:', applicationData)
-
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    setJoined(true)
-    setIsJoining(false)
-
-    setTimeout(() => {
-      navigate('/dashboard/teams')
-    }, 1500)
   }
 
   return (
@@ -194,6 +145,7 @@ export default function TeamJoin() {
         onSearch={handleSearch}
       />
 
+      {/* 검색 결과 표시 */}
       {searchResult && (
         <Card className='border-border bg-card'>
           <CardContent className='pt-6'>
@@ -241,10 +193,11 @@ export default function TeamJoin() {
         </Card>
       )}
 
-      {inviteCode && !isSearching && searchResult === null && (
+      {/* 검색 결과 없음 / 에러 메시지 */}
+      {!isSearching && errorMsg && (
         <Card className='border-border bg-card'>
           <CardContent className='py-8 text-center'>
-            <p className='text-muted-foreground'>해당 초대 코드로 팀을 찾을 수 없습니다.</p>
+            <p className='text-muted-foreground'>{errorMsg}</p>
             <p className='mt-2 text-sm text-muted-foreground'>코드를 다시 확인해주세요.</p>
           </CardContent>
         </Card>
