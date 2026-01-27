@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { GitBranch, Lock, AlertTriangle, Shuffle, PenTool, RefreshCw } from 'lucide-react'
+import { GitBranch, Lock, AlertTriangle, Shuffle, PenTool, RefreshCw, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tournamentService } from '@/api'
 
 export function BracketOperationsSection({
   tournamentData,
@@ -15,7 +17,42 @@ export function BracketOperationsSection({
   setBracketGeneration,
   isInProgress,
   handleChange,
+  onManualBracketClick, // NEW: callback for manual mode
 }) {
+  const [isGenerating, setIsGenerating] = useState(false)
+
+  const handleGenerateBracket = async () => {
+    if (!confirm('대진표를 생성하시겠습니까? 대회가 시작되며 이 작업은 되돌릴 수 없습니다.')) {
+      return
+    }
+
+    setIsGenerating(true)
+    try {
+      if (bracketGeneration === 'random') {
+        // Random generation
+        await tournamentService.generateBracket(tournamentData.id)
+        alert('대진표가 생성되었습니다!')
+        window.location.href = `/dashboard/tournaments/${tournamentData.id}`
+      } else {
+        // Manual - open builder
+        if (onManualBracketClick) {
+          onManualBracketClick()
+        } else {
+          alert('수동 대진표 기능은 곧 추가됩니다')
+        }
+      }
+    } catch (err) {
+      console.error(err)
+      alert(err.response?.data?.error?.message || '대진표 생성에 실패했습니다')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const canGenerateBracket =
+    tournamentData &&
+    (tournamentData.status === 'RECRUITING' || tournamentData.status === 'UPCOMING')
+
   return (
     <Card id='bracket' className='overflow-hidden rounded-2xl border-[#E5E7EB] bg-white shadow-sm'>
       <CardHeader className='border-b border-[#E5E7EB] bg-[#F7F8FA]/50'>
@@ -35,7 +72,7 @@ export function BracketOperationsSection({
               <Lock className='h-3 w-3 text-[#6B7280]' />
             </Label>
             <Input
-              value={`${tournamentData.bracketSize}강`}
+              value={`${tournamentData?.bracketSize || 8}강`}
               disabled
               className='rounded-xl border-[#E5E7EB] bg-[#F7F8FA]'
             />
@@ -132,25 +169,60 @@ export function BracketOperationsSection({
           </RadioGroup>
         </div>
 
-        <div className='rounded-xl border border-[#ECA063] bg-[#ECA063]/5 p-4'>
-          <div className='flex items-start gap-3'>
-            <AlertTriangle className='h-5 w-5 shrink-0 text-[#ECA063]' />
-            <div className='flex-1'>
-              <p className='text-sm font-medium text-[#111827]'>대진 재생성</p>
-              <p className='mt-1 text-xs text-[#6B7280]'>
-                대진표를 다시 생성하면 기존의 모든 경기 결과가 초기화됩니다.
-              </p>
-              <Button
-                variant='outline'
-                size='sm'
-                className='mt-3 rounded-xl border-[#ECA063] bg-transparent text-[#ECA063] hover:bg-[#ECA063]/10'
-              >
-                <RefreshCw className='mr-2 h-4 w-4' />
-                대진 재생성
-              </Button>
+        {/* NEW: Generate Bracket Button */}
+        {canGenerateBracket && (
+          <div className='rounded-xl border border-[#529DCB] bg-[#529DCB]/5 p-4'>
+            <div className='flex items-start gap-3'>
+              <GitBranch className='h-5 w-5 shrink-0 text-[#529DCB]' />
+              <div className='flex-1'>
+                <p className='text-sm font-medium text-[#111827]'>대진표 생성</p>
+                <p className='mt-1 text-xs text-[#6B7280]'>
+                  {bracketGeneration === 'random'
+                    ? '참가 팀을 랜덤으로 배치하여 대진표를 자동 생성합니다.'
+                    : '팀 매칭을 직접 선택하여 대진표를 구성합니다.'}
+                </p>
+                <Button
+                  onClick={handleGenerateBracket}
+                  disabled={isGenerating}
+                  size='sm'
+                  className='mt-3 rounded-xl bg-[#529DCB] hover:bg-[#529DCB]/90'
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                      생성 중...
+                    </>
+                  ) : (
+                    '대진표 생성'
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {tournamentData?.status === 'ONGOING' && (
+          <div className='rounded-xl border border-[#ECA063] bg-[#ECA063]/5 p-4'>
+            <div className='flex items-start gap-3'>
+              <AlertTriangle className='h-5 w-5 shrink-0 text-[#ECA063]' />
+              <div className='flex-1'>
+                <p className='text-sm font-medium text-[#111827]'>대진 재생성</p>
+                <p className='mt-1 text-xs text-[#6B7280]'>
+                  대진표를 다시 생성하면 기존의 모든 경기 결과가 초기화됩니다.
+                </p>
+                <Button
+                  variant='outline'
+                  size='sm'
+                  className='mt-3 rounded-xl border-[#ECA063] bg-transparent text-[#ECA063] hover:bg-[#ECA063]/10'
+                  disabled
+                >
+                  <RefreshCw className='mr-2 h-4 w-4' />
+                  대진 재생성 (준비중)
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

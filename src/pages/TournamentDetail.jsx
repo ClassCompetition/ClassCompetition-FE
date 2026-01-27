@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useUser } from '@/contexts/UserContext'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -14,41 +15,82 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { ArrowLeft, Calendar, Trophy, Users, Target, Lock } from 'lucide-react'
-import {
-  MOCK_TOURNAMENTS,
-  MOCK_BRACKETS,
-  MOCK_TEAMS,
-  MOCK_SAVED_TACTICS,
-  CURRENT_USER,
-} from '@/data/mockData'
+import { ArrowLeft, Calendar, Trophy, Users, Target, Lock, Loader2 } from 'lucide-react'
+import { tournamentService } from '@/api'
+import { MOCK_TEAMS, MOCK_SAVED_TACTICS, CURRENT_USER } from '@/data/mockData'
 import { TournamentBracket } from '@/components/tournament/TournamentBracket'
+import { LeagueStandings } from '@/components/tournament/LeagueStandings'
+import { LeagueMatches } from '@/components/tournament/LeagueMatches'
 import { TeamSearch } from '@/components/tournament/TeamSearch'
 import { TacticalBoardPreview } from '@/components/tactics/TacticalBoardPreview'
 
 export default function TournamentDetail() {
   const navigate = useNavigate()
   const { id } = useParams()
+  const { user } = useUser() // ⭐ 실제 로그인한 사용자
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTeamId, setSelectedTeamId] = useState(null)
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false)
   const [inviteCodeInput, setInviteCodeInput] = useState('')
   const [applyError, setApplyError] = useState('')
 
-  // mockData에서 대회 정보 찾기
-  const tournament = useMemo(() => {
-    return (
-      MOCK_TOURNAMENTS.find((t) => t.id === id) || {
-        ...MOCK_TOURNAMENTS[0],
-        name: '대회 정보를 찾을 수 없습니다.',
-        description: '존재하지 않는 대회입니다.',
-        isPrivate: false, // 기본값
-      }
-    )
-  }, [id])
+  // API 상태 관리
+  const [tournament, setTournament] = useState(null)
+  const [bracketData, setBracketData] = useState([])
+  const [leagueStandings, setLeagueStandings] = useState([])
+  const [leagueMatches, setLeagueMatches] = useState([])
+  const [participatingTeams, setParticipatingTeams] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  // mockData에서 대진표 정보 찾기
-  const bracketData = useMemo(() => MOCK_BRACKETS[id] || [], [id])
+  // 대회 포맷 확인 (league or tournament)
+  const isLeagueFormat = tournament?.format === 'league'
+
+  // API에서 대회 정보 가져오기
+  useEffect(() => {
+    const fetchTournament = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+
+        // 대회 상세 정보
+        const tournamentResponse = await tournamentService.getTournamentById(id)
+        setTournament(tournamentResponse.data.data)
+
+        // 참가 팀 목록 가져오기
+        const participantsRes = await tournamentService
+          .getParticipants(id)
+          .catch(() => ({ data: { data: [] } }))
+        setParticipatingTeams(participantsRes.data.data || [])
+
+        // 포맷에 따라 다른 데이터 로드
+        if (tournamentResponse.data.data.format === 'league') {
+          // 리그: 순위표 및 경기 일정
+          const [standingsRes, matchesRes] = await Promise.all([
+            tournamentService.getLeagueStandings(id).catch(() => ({ data: { data: [] } })),
+            tournamentService.getLeagueMatches(id).catch(() => ({ data: { data: [] } })),
+          ])
+          setLeagueStandings(standingsRes.data.data || [])
+          setLeagueMatches(matchesRes.data.data || [])
+        } else {
+          // 토너먼트: 대진표
+          const bracketRes = await tournamentService
+            .getBracket(id)
+            .catch(() => ({ data: { data: [] } }))
+          setBracketData(bracketRes.data.data || [])
+        }
+      } catch (err) {
+        console.error('Failed to fetch tournament:', err)
+        setError(err.response?.data?.error?.message || '대회 정보를 불러오는데 실패했습니다.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (id) {
+      fetchTournament()
+    }
+  }, [id])
 
   // 사용자의 팀 찾기 (mockData에서 currentUserRole이 leader인 팀)
   const myLeadingTeam = useMemo(() => {
@@ -61,21 +103,29 @@ export default function TournamentDetail() {
 
   // 현재 사용자가 이 대회에 참가 중인지 확인
   const isParticipating = useMemo(() => {
-    if (!tournament.teams) return false
+    if (!tournament || !tournament.teams) return false
     return userTeams.some((userTeam) => tournament.teams.includes(userTeam.id))
   }, [tournament, userTeams])
 
   // 현재 사용자가 이 대회 관리자인지 확인
   const isManager = useMemo(() => {
-    return tournament.managerId === CURRENT_USER.id
-  }, [tournament])
+    if (!tournament || !user) return false
+    console.log('🔍 Manager Check:', {
+      tournamentManagerId: tournament.managerId,
+      currentUserId: user.id,
+      isEqual: tournament.managerId === user.id,
+    })
+    return tournament.managerId === user.id // ⭐ 실제 사용자 ID 비교
+  }, [tournament, user])
 
   // 참가 중인 팀 이름
   const participatingTeamName = useMemo(() => {
-    if (!isParticipating) return null
-    const team = userTeams.find((userTeam) => tournament.teams.includes(userTeam.id))
+    if (!isParticipating || !participatingTeams || participatingTeams.length === 0) return null
+    const team = userTeams.find((userTeam) =>
+      participatingTeams.some((pt) => pt.id === userTeam.id),
+    )
     return team?.name
-  }, [isParticipating, userTeams, tournament])
+  }, [isParticipating, userTeams, participatingTeams])
 
   // 참가 신청 핸들러
   const handleApply = () => {
@@ -94,40 +144,82 @@ export default function TournamentDetail() {
 
   // 선택된 팀 정보 및 전술
   const selectedTeamData = useMemo(() => {
-    if (!selectedTeamId) return null
-    const team = MOCK_TEAMS.find((t) => t.id === selectedTeamId)
-    const tactic = MOCK_SAVED_TACTICS.find((t) => t.id === team?.representativeTacticId)
-    // 내 팀인지 확인
-    const isMyTeam =
-      team?.members.some((m) => m.id === CURRENT_USER.id) || team?.id === myLeadingTeam?.id
+    if (!selectedTeamId || !participatingTeams || participatingTeams.length === 0) return null
+    const team = participatingTeams.find((t) => t.id === selectedTeamId)
+    if (!team) return null
 
-    // 관리자라면 무조건 볼 수 있음
+    // TODO: 전술 데이터는 현재 백엔드 API가 없으므로 임시로 MOCK 사용
+    const tactic = MOCK_SAVED_TACTICS.find((t) => t.id === team?.representativeTacticId)
+    const isMyTeam =
+      team?.members?.some((m) => m.id === CURRENT_USER.id) || team?.id === myLeadingTeam?.id
+
     const canViewTactic = isMyTeam || isManager || tactic?.isPublic
 
     return { team, tactic: tactic ? { ...tactic, isLocked: !canViewTactic } : null }
-  }, [selectedTeamId, myLeadingTeam, isManager])
+  }, [selectedTeamId, participatingTeams, myLeadingTeam, isManager])
 
   // 필터링된 팀 목록
   const filteredTeams = useMemo(() => {
-    if (!tournament.teams) return []
-    const teams = tournament.teams
-      .map((tid) => MOCK_TEAMS.find((t) => t.id === tid))
-      .filter((t) => !!t)
+    if (!participatingTeams || participatingTeams.length === 0) return []
 
-    if (!searchTerm) return teams
-    return teams.filter((t) => t.name.toLowerCase().includes(searchTerm.toLowerCase()))
-  }, [tournament.teams, searchTerm])
+    if (!searchTerm) return participatingTeams
+    return participatingTeams.filter((t) =>
+      t.name?.toLowerCase().includes(searchTerm.toLowerCase()),
+    )
+  }, [participatingTeams, searchTerm])
 
   const statusColors = {
+    RECRUITING: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
     UPCOMING: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
     ONGOING: 'bg-green-500/10 text-green-500 border-green-500/20',
     ENDED: 'bg-gray-500/10 text-gray-500 border-gray-500/20',
   }
 
   const statusLabels = {
+    RECRUITING: '모집 중',
     UPCOMING: '예정',
     ONGOING: '진행 중',
     ENDED: '완료',
+  }
+
+  // 로딩 중
+  if (loading) {
+    return (
+      <div className='flex items-center justify-center min-h-[60vh]'>
+        <div className='text-center'>
+          <Loader2 className='h-8 w-8 animate-spin mx-auto mb-4 text-primary' />
+          <p className='text-muted-foreground'>대회 정보를 불러오는 중...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // 에러 발생
+  if (error) {
+    return (
+      <div className='max-w-2xl mx-auto'>
+        <Card className='p-8 text-center'>
+          <div className='text-red-500 mb-4'>
+            <Trophy className='h-12 w-12 mx-auto opacity-50' />
+          </div>
+          <h2 className='text-xl font-bold mb-2'>대회를 불러올 수 없습니다</h2>
+          <p className='text-muted-foreground mb-4'>{error}</p>
+          <Button onClick={() => navigate('/dashboard/tournaments')}>대회 목록으로 돌아가기</Button>
+        </Card>
+      </div>
+    )
+  }
+
+  // 대회 정보가 없을 때
+  if (!tournament) {
+    return (
+      <div className='max-w-2xl mx-auto'>
+        <Card className='p-8 text-center'>
+          <h2 className='text-xl font-bold mb-2'>대회를 찾을 수 없습니다</h2>
+          <Button onClick={() => navigate('/dashboard/tournaments')}>대회 목록으로 돌아가기</Button>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -244,7 +336,8 @@ export default function TournamentDetail() {
                 <p className='text-sm text-muted-foreground'>우승팀</p>
                 <p className='font-semibold'>
                   {tournament.winnerId
-                    ? MOCK_TEAMS.find((t) => t.id === tournament.winnerId)?.name
+                    ? participatingTeams.find((t) => t.id === tournament.winnerId)?.name ||
+                      '\uc6b0\uc2b9\ud300'
                     : '-'}
                 </p>
               </div>
@@ -271,7 +364,13 @@ export default function TournamentDetail() {
               <div>
                 <p className='text-sm text-muted-foreground'>기간</p>
                 <p className='font-semibold text-sm'>
-                  {tournament.startDate || '2026.01.20'} ~ {tournament.endDate || ''}
+                  {tournament.startDate
+                    ? new Date(tournament.startDate).toISOString().split('T')[0]
+                    : '2026-01-20'}{' '}
+                  ~{' '}
+                  {tournament.endDate
+                    ? new Date(tournament.endDate).toISOString().split('T')[0]
+                    : ''}
                 </p>
               </div>
             </div>
@@ -280,17 +379,36 @@ export default function TournamentDetail() {
       </div>
 
       {/* 탭 콘텐츠 */}
-      <Tabs defaultValue='bracket' className='w-full'>
+      <Tabs defaultValue={isLeagueFormat ? 'standings' : 'bracket'} className='w-full'>
         <TabsList className='grid w-full max-w-md grid-cols-3'>
-          <TabsTrigger value='bracket'>대진표</TabsTrigger>
-          <TabsTrigger value='teams'>참가팀</TabsTrigger>
-          <TabsTrigger value='matches'>경기 목록</TabsTrigger>
+          {isLeagueFormat ? (
+            <>
+              <TabsTrigger value='standings'>순위표</TabsTrigger>
+              <TabsTrigger value='teams'>참가팀</TabsTrigger>
+              <TabsTrigger value='matches'>경기 일정</TabsTrigger>
+            </>
+          ) : (
+            <>
+              <TabsTrigger value='bracket'>대진표</TabsTrigger>
+              <TabsTrigger value='teams'>참가팀</TabsTrigger>
+              <TabsTrigger value='matches'>경기 목록</TabsTrigger>
+            </>
+          )}
         </TabsList>
 
-        {/* 대진표 탭 */}
-        <TabsContent value='bracket' className='mt-6'>
-          <TournamentBracket bracketData={bracketData} />
-        </TabsContent>
+        {/* 리그 순위표 탭 */}
+        {isLeagueFormat && (
+          <TabsContent value='standings' className='mt-6'>
+            <LeagueStandings standings={leagueStandings} userTeamId={myLeadingTeam?.id} />
+          </TabsContent>
+        )}
+
+        {/* 토너먼트 대진표 탭 */}
+        {!isLeagueFormat && (
+          <TabsContent value='bracket' className='mt-6'>
+            <TournamentBracket bracketData={bracketData} />
+          </TabsContent>
+        )}
 
         {/* 참가팀 탭 */}
         <TabsContent value='teams' className='mt-6'>
@@ -330,84 +448,98 @@ export default function TournamentDetail() {
           </div>
         </TabsContent>
 
-        {/* 경기 목록 탭 */}
+        {/* 경기 목록/일정 탭 */}
         <TabsContent value='matches' className='mt-6'>
-          <div className='space-y-4'>
-            {bracketData.length > 0 ? (
-              bracketData
-                .flatMap((round) =>
-                  round.matches.map((match) => ({ ...match, roundName: round.roundName })),
-                )
-                .map((match) => (
-                  <Card key={match.id} className='p-4'>
-                    <div className='flex items-center justify-between'>
-                      <div className='flex items-center gap-4 flex-1'>
-                        <Badge variant='outline'>{match.roundName}</Badge>
-                        <div className='flex items-center gap-8 flex-1 justify-center'>
-                          <div
-                            className={`text-right flex-1 ${match.winnerTeamId === match.teamA.id ? 'font-bold text-primary' : ''}`}
-                          >
-                            {match.teamA.name}
-                          </div>
-                          <div className='flex flex-col items-center min-w-[80px]'>
-                            {match.status === 'DONE' ? (
-                              <span className='text-2xl font-bold font-mono'>
-                                {match.teamA.score} : {match.teamB.score}
-                              </span>
-                            ) : (
-                              <span className='text-muted-foreground text-sm font-medium'>VS</span>
-                            )}
-                            <Badge
-                              variant={
-                                match.status === 'DONE'
-                                  ? 'secondary'
-                                  : match.status === 'LIVE'
-                                    ? 'destructive'
-                                    : 'outline'
-                              }
-                              className='mt-1 text-[10px]'
+          {isLeagueFormat ? (
+            <LeagueMatches
+              matches={leagueMatches}
+              onMatchClick={(match) => navigate(`/dashboard/tournaments/${id}/match/${match.id}`)}
+              userTeamId={myLeadingTeam?.id}
+            />
+          ) : (
+            <div className='space-y-4'>
+              {bracketData.length > 0 ? (
+                bracketData
+                  .flatMap((round) =>
+                    round.matches.map((match) => ({ ...match, roundName: round.roundName })),
+                  )
+                  .map((match) => (
+                    <Card key={match.id} className='p-4'>
+                      <div className='flex items-center justify-between'>
+                        <div className='flex items-center gap-4 flex-1'>
+                          <Badge variant='outline'>{match.roundName}</Badge>
+                          <div className='flex items-center gap-8 flex-1 justify-center'>
+                            <div
+                              className={`text-right flex-1 ${match.winnerTeamId === match.teamA.id ? 'font-bold text-primary' : ''}`}
                             >
-                              {match.status === 'DONE'
-                                ? '종료'
-                                : match.status === 'LIVE'
-                                  ? 'LIVE'
-                                  : '예정'}
-                            </Badge>
-                          </div>
-                          <div
-                            className={`text-left flex-1 ${match.winnerTeamId === match.teamB.id ? 'font-bold text-primary' : ''}`}
-                          >
-                            {match.teamB.name}
+                              {match.teamA.name}
+                            </div>
+                            <div className='flex flex-col items-center min-w-[80px]'>
+                              {match.status === 'DONE' ? (
+                                <span className='text-2xl font-bold font-mono'>
+                                  {match.teamA.score} : {match.teamB.score}
+                                </span>
+                              ) : (
+                                <span className='text-muted-foreground text-sm font-medium'>
+                                  VS
+                                </span>
+                              )}
+                              <Badge
+                                variant={
+                                  match.status === 'DONE'
+                                    ? 'secondary'
+                                    : match.status === 'LIVE'
+                                      ? 'destructive'
+                                      : 'outline'
+                                }
+                                className='mt-1 text-[10px]'
+                              >
+                                {match.status === 'DONE'
+                                  ? '종료'
+                                  : match.status === 'LIVE'
+                                    ? 'LIVE'
+                                    : '예정'}
+                              </Badge>
+                            </div>
+                            <div
+                              className={`text-left flex-1 ${match.winnerTeamId === match.teamB.id ? 'font-bold text-primary' : ''}`}
+                            >
+                              {match.teamB.name}
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {match.status === 'UPCOMING' && (
-                        <Button
-                          size='sm'
-                          className='ml-4'
-                          onClick={() => navigate(`/dashboard/tournaments/${id}/match/${match.id}`)}
-                        >
-                          승부예측
-                        </Button>
-                      )}
-                      {match.status !== 'UPCOMING' && (
-                        <Button
-                          variant='ghost'
-                          size='sm'
-                          className='ml-4'
-                          onClick={() => navigate(`/dashboard/tournaments/${id}/match/${match.id}`)}
-                        >
-                          상세보기
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
-                ))
-            ) : (
-              <p className='text-center text-muted-foreground py-8'>예정된 경기가 없습니다.</p>
-            )}
-          </div>
+                        {match.status === 'UPCOMING' && (
+                          <Button
+                            size='sm'
+                            className='ml-4'
+                            onClick={() =>
+                              navigate(`/dashboard/tournaments/${id}/match/${match.id}`)
+                            }
+                          >
+                            승부예측
+                          </Button>
+                        )}
+                        {match.status !== 'UPCOMING' && (
+                          <Button
+                            variant='ghost'
+                            size='sm'
+                            className='ml-4'
+                            onClick={() =>
+                              navigate(`/dashboard/tournaments/${id}/match/${match.id}`)
+                            }
+                          >
+                            상세보기
+                          </Button>
+                        )}
+                      </div>
+                    </Card>
+                  ))
+              ) : (
+                <p className='text-center text-muted-foreground py-8'>예정된 경기가 없습니다.</p>
+              )}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 

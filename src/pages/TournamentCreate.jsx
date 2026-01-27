@@ -12,6 +12,7 @@ import { ko } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
 import { ArrowLeft, CalendarIcon, Gamepad2, Target, Trophy, Shuffle, PenTool } from 'lucide-react'
+import { tournamentService } from '@/api'
 
 const sportTypes = [
   { id: 'lol', name: '리그 오브 레전드', icon: Gamepad2 },
@@ -73,20 +74,30 @@ export default function TournamentCreate() {
     e.preventDefault()
     setIsLoading(true)
 
-    console.log('Creating tournament:', {
-      tournamentName,
-      selectedSport,
-      selectedFormat,
-      teamCount,
-      bracketGeneration,
-      startDate,
-      endDate,
-      isPrivate,
-      inviteCode: isPrivate ? inviteCode : null,
-    })
+    try {
+      const tournamentData = {
+        name: tournamentName,
+        sport: selectedSport,
+        format: selectedFormat.toUpperCase(), // 'TOURNAMENT' or 'LEAGUE'
+        description: `${selectedFormat === 'tournament' ? '토너먼트' : '리그'} 형식의 ${selectedSport} 대회입니다.`,
+        isPrivate,
+        startDate: startDate ? startDate.toISOString() : null,
+        endDate: endDate ? endDate.toISOString() : null,
+      }
 
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    navigate('/dashboard/tournaments')
+      console.log('Creating tournament:', tournamentData)
+
+      const response = await tournamentService.createTournament(tournamentData)
+      console.log('Tournament created:', response.data)
+
+      // 성공 시 대회 목록으로 이동
+      navigate('/dashboard/tournaments')
+    } catch (error) {
+      console.error('Failed to create tournament:', error)
+      alert(error.response?.data?.error?.message || '대회 생성에 실패했습니다.')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const isFormValid =

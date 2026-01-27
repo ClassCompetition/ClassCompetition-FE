@@ -2,14 +2,21 @@
 import { useEffect, useRef } from 'react' // ⭐️ useRef 추가됨
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from '@/components/ui/card'
 import { Trophy } from 'lucide-react'
 import { useUser } from '@/contexts/UserContext'
 
 export default function Login() {
   const navigate = useNavigate()
   const { socialLogin } = useUser()
-  
+
   // ⭐️ 구글 로그인 클라이언트를 저장할 변수
   const googleLoginClient = useRef(null)
 
@@ -36,27 +43,29 @@ export default function Login() {
           if (response.access_token) {
             try {
               // 액세스 토큰으로 구글 유저 정보 직접 가져오기
-              const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                headers: { Authorization: `Bearer ${response.access_token}` },
-              });
-              const userInfo = await userInfoResponse.json();
+              const userInfoResponse = await fetch(
+                'https://www.googleapis.com/oauth2/v3/userinfo',
+                {
+                  headers: { Authorization: `Bearer ${response.access_token}` },
+                },
+              )
+              const userInfo = await userInfoResponse.json()
 
               const userData = {
                 email: userInfo.email,
                 name: userInfo.name,
                 providerId: userInfo.sub, // 구글 고유 ID
               }
-              
+
               // 백엔드 로그인 요청
               await processLogin('google', userData)
-
             } catch (error) {
-              console.error('구글 정보 가져오기 실패:', error);
-              alert('구글 로그인 중 오류가 발생했습니다.');
+              console.error('구글 정보 가져오기 실패:', error)
+              alert('구글 로그인 중 오류가 발생했습니다.')
             }
           }
         },
-      });
+      })
     }
   }, [GOOGLE_CLIENT_ID])
 
@@ -74,7 +83,7 @@ export default function Login() {
         window.Kakao.API.request({
           url: '/v2/user/me',
           success: async (res) => {
-            const kakaoAccount = res.kakao_account || {}; 
+            const kakaoAccount = res.kakao_account || {}
             const userData = {
               email: kakaoAccount.email || `kakao_${res.id}@no-email.com`,
               name: kakaoAccount.profile?.nickname || '카카오유저',
@@ -100,11 +109,11 @@ export default function Login() {
   // ==========================================
   const handleGoogleClick = () => {
     if (!googleLoginClient.current) {
-        alert('구글 SDK가 아직 로드되지 않았습니다. 잠시 후 다시 시도해주세요.')
-        return
+      alert('구글 SDK가 아직 로드되지 않았습니다. 잠시 후 다시 시도해주세요.')
+      return
     }
     // ⭐️ 버튼 클릭 시 확실하게 팝업 요청
-    googleLoginClient.current.requestAccessToken(); 
+    googleLoginClient.current.requestAccessToken()
   }
 
   // ==========================================
@@ -112,7 +121,7 @@ export default function Login() {
   // ==========================================
   const processLogin = async (provider, userData) => {
     console.log(`${provider} Login Data:`, userData)
-    
+
     const result = await socialLogin(provider, userData)
 
     if (result.success) {
@@ -143,7 +152,6 @@ export default function Login() {
             <CardDescription>소셜 계정으로 간편하게 로그인하세요</CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
-            
             {/* 카카오 버튼 */}
             <Button
               variant='outline'
@@ -195,8 +203,8 @@ export default function Login() {
               에 동의하는 것으로 간주됩니다.
             </div>
           </CardContent>
-          <CardFooter className="flex justify-center">
-             {/* 필요시 일반 로그인 링크 추가 */}
+          <CardFooter className='flex justify-center'>
+            {/* 필요시 일반 로그인 링크 추가 */}
           </CardFooter>
         </Card>
       </div>

@@ -1,89 +1,100 @@
+import { useState, useEffect } from 'react'
 import { Users, Trophy, TrendingUp, Calendar } from 'lucide-react'
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader'
 import { StatsCard } from '@/components/dashboard/StatsCard'
 import { UpcomingMatchesCard } from '@/components/dashboard/UpcomingMatchesCard'
 import { MyTeamsCard } from '@/components/dashboard/MyTeamsCard'
 import { RecentPredictionsCard } from '@/components/dashboard/RecentPredictionsCard'
-
-// Mock data
-const statsData = [
-  {
-    title: '참여 중인 팀',
-    value: '2',
-    icon: Users,
-    change: '+1 이번 달',
-  },
-  {
-    title: '진행 중인 대회',
-    value: '3',
-    icon: Trophy,
-    change: '2개 예정',
-  },
-  {
-    title: '예측 적중률',
-    value: '67%',
-    icon: TrendingUp,
-    change: '+5% 이번 주',
-  },
-  {
-    title: '다음 경기',
-    value: '2일',
-    icon: Calendar,
-    change: '1.25 (토)',
-  },
-]
-
-const upcomingMatches = [
-  {
-    id: 1,
-    tournament: '2026 학과 대항전',
-    teamA: '컴공 Tigers',
-    teamB: '전자 Eagles',
-    date: '2026.01.25',
-    time: '14:00',
-    sport: 'LoL',
-    predictionA: 65,
-    predictionB: 35,
-  },
-  {
-    id: 2,
-    tournament: '사내 풋살 리그',
-    teamA: '개발팀 FC',
-    teamB: '마케팅 United',
-    date: '2026.01.26',
-    time: '18:00',
-    sport: '풋살',
-    predictionA: 48,
-    predictionB: 52,
-  },
-]
-
-const myTeams = [
-  {
-    id: 1,
-    name: '컴공 Tigers',
-    sport: 'LoL',
-    members: 5,
-    maxMembers: 5,
-    role: '팀장',
-  },
-  {
-    id: 2,
-    name: '개발팀 FC',
-    sport: '풋살',
-    members: 8,
-    maxMembers: 10,
-    role: '팀원',
-  },
-]
-
-const recentPredictions = [
-  { id: 1, match: '컴공 vs 기계', picked: '컴공', result: 'win', points: 150 },
-  { id: 2, match: '전자 vs 화공', picked: '화공', result: 'lose', points: -100 },
-  { id: 3, match: '개발팀 vs 디자인팀', picked: '개발팀', result: 'win', points: 200 },
-]
+import { useUser } from '@/contexts/UserContext'
+import { tournamentService, predictionService } from '@/api'
 
 export default function Dashboard() {
+  const { user } = useUser()
+  const [tournaments, setTournaments] = useState([])
+  const [predictions, setPredictions] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      if (!user) return
+
+      try {
+        setLoading(true)
+
+        // Fetch ongoing tournaments
+        const tourRes = await tournamentService.getAllTournaments({ status: 'ONGOING' })
+        setTournaments(tourRes.data.data || [])
+
+        // Fetch user predictions
+        const predRes = await predictionService.getUserPredictions(user.id)
+        setPredictions(predRes.data.data || [])
+      } catch (error) {
+        console.error('Failed to load dashboard data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchDashboardData()
+  }, [user])
+
+  // Calculate stats from real data
+  const stats = {
+    teams: 0, // TODO: Add when user teams API is available
+    tournaments: tournaments.length,
+    predictionRate:
+      predictions.length > 0
+        ? Math.round((predictions.filter((p) => p.isCorrect).length / predictions.length) * 100)
+        : 0,
+    nextMatch: '없음', // TODO: Calculate from matches
+  }
+
+  const statsData = [
+    {
+      title: '참여 중인 팀',
+      value: String(stats.teams),
+      icon: Users,
+      change: '',
+    },
+    {
+      title: '진행 중인 대회',
+      value: String(stats.tournaments),
+      icon: Trophy,
+      change: '',
+    },
+    {
+      title: '예측 적중률',
+      value: `${stats.predictionRate}%`,
+      icon: TrendingUp,
+      change: '',
+    },
+    {
+      title: '다음 경기',
+      value: stats.nextMatch,
+      icon: Calendar,
+      change: '',
+    },
+  ]
+
+  // TODO: Extract matches from tournament brackets
+  const upcomingMatches = []
+
+  // TODO: Fetch user teams when API is available
+  const myTeams = []
+
+  // Recent predictions (last 3)
+  const recentPredictions = predictions.slice(0, 3).map((pred) => ({
+    id: pred.id,
+    match: pred.matchName || '경기',
+    picked: pred.predictedTeam,
+    result: pred.isCorrect ? 'win' : 'lose',
+    points: pred.pointsEarned || 0,
+  }))
+
+  if (loading) {
+    return <div className='p-8 text-center'>로딩 중...</div>
+  }
+
   return (
     <div className='space-y-6'>
       <DashboardHeader />

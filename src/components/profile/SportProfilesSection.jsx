@@ -210,7 +210,14 @@ export function SportProfilesSection({
           {sportTypes.map((sport) => {
             const profile = sportProfiles[sport.value]
             const Icon = sport.icon
-            const hasProfile = profile !== null
+            // Check if profile exists and has required fields
+            const hasProfile =
+              profile &&
+              // For LoL: check tier or nickname
+              ((sport.value === 'lol' && (profile.lolNickname || profile.tier)) ||
+                // For General: check position or hand/foot
+                (sport.value === 'general' &&
+                  (profile.mainPosition || profile.mainHand || profile.mainFoot || profile.height)))
 
             return (
               <div

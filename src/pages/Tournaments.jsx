@@ -1,33 +1,78 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
-import { Plus, Search, Trophy, Calendar, Users } from 'lucide-react'
-import { MOCK_TOURNAMENTS } from '@/data/mockData'
+import { Plus, Search, Trophy, Calendar, Users, Loader2 } from 'lucide-react'
+import { tournamentService } from '@/api'
 
 export default function Tournaments() {
+  const [tournaments, setTournaments] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [searchTerm, setSearchTerm] = useState('')
+
   const statusColors = {
+    RECRUITING: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
     UPCOMING: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
     ONGOING: 'bg-green-500/10 text-green-500 border-green-500/20',
     ENDED: 'bg-gray-500/10 text-gray-500 border-gray-500/20',
   }
 
   const statusLabels = {
+    RECRUITING: '모집 중',
     UPCOMING: '예정',
     ONGOING: '진행 중',
     ENDED: '완료',
   }
 
-  // Count by status
-  const ongoingCount = MOCK_TOURNAMENTS.filter((t) => t.status === 'ONGOING').length
-  const upcomingCount = MOCK_TOURNAMENTS.filter((t) => t.status === 'UPCOMING').length
+  // API에서 대회 목록 가져오기
+  useEffect(() => {
+    const fetchTournaments = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+        const response = await tournamentService.getTournaments()
+        setTournaments(response.data.data || [])
+      } catch (err) {
+        console.error('Failed to fetch tournaments:', err)
+        setError(err.response?.data?.error?.message || '대회 목록을 불러오는데 실패했습니다.')
+      } finally {
+        setLoading(false)
+      }
+    }
 
-  const renderTournamentList = (tournaments) => {
+    fetchTournaments()
+  }, [])
+
+  // Count by status
+  const ongoingCount = tournaments.filter((t) => t.status === 'ONGOING').length
+  const upcomingCount = tournaments.filter((t) => t.status === 'UPCOMING').length
+
+  const renderTournamentList = (filteredTournaments) => {
+    if (loading) {
+      return (
+        <div className='col-span-full py-12 text-center'>
+          <Loader2 className='h-8 w-8 animate-spin mx-auto mb-4 text-primary' />
+          <p className='text-muted-foreground'>대회 목록을 불러오는 중...</p>
+        </div>
+      )
+    }
+
+    if (error) {
+      return (
+        <div className='col-span-full py-12 text-center'>
+          <p className='text-red-500 mb-4'>{error}</p>
+          <Button onClick={() => window.location.reload()}>다시 시도</Button>
+        </div>
+      )
+    }
+
     return (
       <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-3'>
-        {tournaments.map((tournament) => (
+        {filteredTournaments.map((tournament) => (
           <Link key={tournament.id} to={`/dashboard/tournaments/${tournament.id}`}>
             <Card className='p-4 transition-all hover:shadow-md cursor-pointer'>
               <div className='mb-3 flex items-start justify-between'>
@@ -50,7 +95,10 @@ export default function Tournaments() {
                   <div className='flex items-center gap-2'>
                     <Calendar className='h-4 w-4' />
                     <span>
-                      {tournament.startDate} ~ {tournament.endDate || ''}
+                      {new Date(tournament.startDate).toISOString().split('T')[0]} ~{' '}
+                      {tournament.endDate
+                        ? new Date(tournament.endDate).toISOString().split('T')[0]
+                        : ''}
                     </span>
                   </div>
                 )}
@@ -128,7 +176,12 @@ export default function Tournaments() {
       <div className='mb-6'>
         <div className='relative'>
           <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
-          <Input className='pl-10' placeholder='대회 검색...' />
+          <Input
+            className='pl-10'
+            placeholder='대회 검색...'
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
       </div>
 
@@ -142,19 +195,36 @@ export default function Tournaments() {
         </TabsList>
 
         <TabsContent value='all' className='mt-6'>
-          {renderTournamentList(MOCK_TOURNAMENTS)}
+          {renderTournamentList(
+            tournaments.filter((t) => t.name.toLowerCase().includes(searchTerm.toLowerCase())),
+          )}
         </TabsContent>
 
         <TabsContent value='ongoing' className='mt-6'>
-          {renderTournamentList(MOCK_TOURNAMENTS.filter((t) => t.status === 'ONGOING'))}
+          {renderTournamentList(
+            tournaments.filter(
+              (t) =>
+                t.status === 'ONGOING' && t.name.toLowerCase().includes(searchTerm.toLowerCase()),
+            ),
+          )}
         </TabsContent>
 
         <TabsContent value='upcoming' className='mt-6'>
-          {renderTournamentList(MOCK_TOURNAMENTS.filter((t) => t.status === 'UPCOMING'))}
+          {renderTournamentList(
+            tournaments.filter(
+              (t) =>
+                t.status === 'UPCOMING' && t.name.toLowerCase().includes(searchTerm.toLowerCase()),
+            ),
+          )}
         </TabsContent>
 
         <TabsContent value='completed' className='mt-6'>
-          {renderTournamentList(MOCK_TOURNAMENTS.filter((t) => t.status === 'ENDED'))}
+          {renderTournamentList(
+            tournaments.filter(
+              (t) =>
+                t.status === 'ENDED' && t.name.toLowerCase().includes(searchTerm.toLowerCase()),
+            ),
+          )}
         </TabsContent>
       </Tabs>
     </div>

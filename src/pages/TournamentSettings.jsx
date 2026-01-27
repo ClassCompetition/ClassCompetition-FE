@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { tournamentService } from '@/api'
 import { Badge } from '@/components/ui/badge'
 import {
   ArrowLeft,
@@ -10,7 +11,7 @@ import {
   Vote,
   Shield,
   AlertTriangle,
-  Gamepad2,
+  Loader2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BasicSettingsSection } from '@/components/tournament/settings/BasicSettingsSection'
@@ -22,57 +23,14 @@ import { PermissionsSection } from '@/components/tournament/settings/Permissions
 import { DangerZoneSection } from '@/components/tournament/settings/DangerZoneSection'
 import { SettingsStickyFooter } from '@/components/tournament/settings/SettingsStickyFooter'
 
-// Mock tournament data
-const tournamentData = {
-  id: '1',
-  name: '2026 학과 대항전',
-  sport: 'LoL',
-  sportIcon: Gamepad2,
-  format: '토너먼트',
-  status: '진행 중',
-  startDate: '2026-01-15',
-  endDate: '2026-02-15',
-  location: '공학관 세미나실',
-  announcement: '참가 팀은 경기 시작 15분 전까지 대기실에 집결해주세요.',
-  bracketSize: 8,
-  bracketGeneration: 'random',
-  byeEnabled: true,
-  matchFormat: 'bo3',
-  scoreType: 'set',
-  resultPermission: 'admin',
-  adminConfirmRequired: true,
-  resultEditHours: 24,
-  forfeitAutoScore: true,
-  predictionEnabled: true,
-  predictionCloseMinutes: 30,
-  minBetPoints: 10,
-  maxBetPoints: 1000,
-  oddsType: 'participation',
-  refundOnCancel: true,
-  maxPredictionChanges: 3,
-  registrationDeadline: '2026-01-10',
-  minTeams: 4,
-  maxTeams: 16,
-  teams: [
-    { id: '1', name: '컴공 Tigers', affiliation: '컴퓨터공학과', status: 'approved' },
-    { id: '2', name: '전자 Eagles', affiliation: '전자공학과', status: 'approved' },
-    { id: '3', name: '기계 Wolves', affiliation: '기계공학과', status: 'approved' },
-    { id: '4', name: '화공 Phoenix', affiliation: '화학공학과', status: 'approved' },
-    { id: '5', name: '건축 Bears', affiliation: '건축학과', status: 'approved' },
-    { id: '6', name: '경영 Lions', affiliation: '경영학과', status: 'pending' },
-    { id: '7', name: '디자인 Hawks', affiliation: '디자인학과', status: 'approved' },
-    { id: '8', name: '의공 Dragons', affiliation: '의공학과', status: 'disqualified' },
-  ],
-  admins: [
-    { id: '1', name: '김운영', role: 'owner' },
-    { id: '2', name: '이관리', role: 'admin' },
-  ],
-}
-
 const tournamentStatusConfig = {
-  예정: { label: '예정', className: 'bg-[#F3CC4F]/10 text-[#D46934] border-[#F3CC4F]' },
-  '진행 중': { label: '진행 중', className: 'bg-[#529DCB]/10 text-[#529DCB] border-[#529DCB]' },
-  종료: { label: '종료', className: 'bg-[#71BF50]/10 text-[#71BF50] border-[#71BF50]' },
+  RECRUITING: {
+    label: '모집 중',
+    className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
+  },
+  UPCOMING: { label: '예정', className: 'bg-[#F3CC4F]/10 text-[#D46934] border-[#F3CC4F]' },
+  ONGOING: { label: '진행 중', className: 'bg-[#529DCB]/10 text-[#529DCB] border-[#529DCB]' },
+  ENDED: { label: '종료', className: 'bg-[#71BF50]/10 text-[#71BF50] border-[#71BF50]' },
 }
 
 const sections = [
@@ -86,57 +44,94 @@ const sections = [
 ]
 
 export default function TournamentSettings() {
+  const { id } = useParams() // ⭐ URL에서 대회 ID 가져오기
   const [activeSection, setActiveSection] = useState('basic')
   const [hasChanges, setHasChanges] = useState(false)
-  const [lastSaved, setLastSaved] = useState('12:24')
+  const [lastSaved, setLastSaved] = useState('--:--')
   const [isSaving, setIsSaving] = useState(false)
 
+  // ⭐ API 상태 관리
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [tournamentData, setTournamentData] = useState(null)
+
   // Form states
-  const [name, setName] = useState(tournamentData.name)
-  const [location, setLocation] = useState(tournamentData.location)
-  const [announcement, setAnnouncement] = useState(tournamentData.announcement)
-  const [startDate, setStartDate] = useState(tournamentData.startDate)
-  const [endDate, setEndDate] = useState(tournamentData.endDate)
-  const [bracketGeneration, setBracketGeneration] = useState(tournamentData.bracketGeneration)
-  const [byeEnabled, setByeEnabled] = useState(tournamentData.byeEnabled)
-  const [matchFormat, setMatchFormat] = useState(tournamentData.matchFormat)
-  const [scoreType, setScoreType] = useState(tournamentData.scoreType)
-  const [resultPermission, setResultPermission] = useState(tournamentData.resultPermission)
-  const [adminConfirmRequired, setAdminConfirmRequired] = useState(
-    tournamentData.adminConfirmRequired,
-  )
-  const [resultEditHours, setResultEditHours] = useState(tournamentData.resultEditHours)
-  const [forfeitAutoScore, setForfeitAutoScore] = useState(tournamentData.forfeitAutoScore)
-  const [predictionEnabled, setPredictionEnabled] = useState(tournamentData.predictionEnabled)
-  const [predictionCloseMinutes, setPredictionCloseMinutes] = useState(
-    tournamentData.predictionCloseMinutes,
-  )
-  const [minBetPoints, setMinBetPoints] = useState(tournamentData.minBetPoints)
-  const [maxBetPoints, setMaxBetPoints] = useState(tournamentData.maxBetPoints)
-  const [oddsType, setOddsType] = useState(tournamentData.oddsType)
-  const [refundOnCancel, setRefundOnCancel] = useState(tournamentData.refundOnCancel)
-  const [maxPredictionChanges, setMaxPredictionChanges] = useState(
-    tournamentData.maxPredictionChanges,
-  )
-  const [registrationDeadline, setRegistrationDeadline] = useState(
-    tournamentData.registrationDeadline,
-  )
-  const [minTeams, setMinTeams] = useState(tournamentData.minTeams)
-  const [maxTeams, setMaxTeams] = useState(tournamentData.maxTeams)
-  const [teams, setTeams] = useState(tournamentData.teams)
-  const [admins, setAdmins] = useState(tournamentData.admins)
+  const [name, setName] = useState('')
+  const [location, setLocation] = useState('')
+  const [announcement, setAnnouncement] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [bracketGeneration, setBracketGeneration] = useState('random')
+  const [byeEnabled, setByeEnabled] = useState(true)
+  const [matchFormat, setMatchFormat] = useState('bo3')
+  const [scoreType, setScoreType] = useState('set')
+  const [resultPermission, setResultPermission] = useState('admin')
+  const [adminConfirmRequired, setAdminConfirmRequired] = useState(true)
+  const [resultEditHours, setResultEditHours] = useState(24)
+  const [forfeitAutoScore, setForfeitAutoScore] = useState(true)
+  const [predictionEnabled, setPredictionEnabled] = useState(true)
+  const [predictionCloseMinutes, setPredictionCloseMinutes] = useState(30)
+  const [minBetPoints, setMinBetPoints] = useState(10)
+  const [maxBetPoints, setMaxBetPoints] = useState(1000)
+  const [oddsType, setOddsType] = useState('participation')
+  const [refundOnCancel, setRefundOnCancel] = useState(true)
+  const [maxPredictionChanges, setMaxPredictionChanges] = useState(3)
+  const [registrationDeadline, setRegistrationDeadline] = useState('')
+  const [minTeams, setMinTeams] = useState(4)
+  const [maxTeams, setMaxTeams] = useState(16)
+  const [teams, setTeams] = useState([])
+  const [admins, setAdmins] = useState([])
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
 
-  const isInProgress = tournamentData.status === '진행 중'
+  // ⭐ API에서 대회 데이터 로드
+  useEffect(() => {
+    const fetchTournament = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+
+        const response = await tournamentService.getTournamentById(id)
+        const data = response.data.data
+
+        setTournamentData(data)
+
+        // Form states 초기화
+        setName(data.name || '')
+        setLocation(data.location || '')
+        setAnnouncement(data.announcement || '')
+        setStartDate(data.startDate ? data.startDate.split('T')[0] : '')
+        setEndDate(data.endDate ? data.endDate.split('T')[0] : '')
+        // TODO: 다른 필드들도 백엔드에서 가져오면 여기서 설정
+      } catch (err) {
+        console.error('Failed to fetch tournament:', err)
+        setError(err.response?.data?.error?.message || '대회 정보를 불러오는데 실패했습니다.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (id) {
+      fetchTournament()
+    }
+  }, [id])
 
   const handleChange = () => {
     setHasChanges(true)
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setIsSaving(true)
-    setTimeout(() => {
-      setIsSaving(false)
+    try {
+      // ⭐ 실제 API 호출
+      await tournamentService.updateSettings(id, {
+        name,
+        location,
+        announcement,
+        startDate,
+        endDate,
+        // TODO: 다른 필드들도 추가
+      })
+
       setHasChanges(false)
       setLastSaved(
         new Date().toLocaleTimeString('ko-KR', {
@@ -144,7 +139,13 @@ export default function TournamentSettings() {
           minute: '2-digit',
         }),
       )
-    }, 1000)
+      alert('설정이 저장되었습니다!')
+    } catch (err) {
+      console.error('Failed to save settings:', err)
+      alert(err.response?.data?.error?.message || '저장에 실패했습니다.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleTeamAction = (teamId, action) => {
@@ -173,6 +174,37 @@ export default function TournamentSettings() {
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
+  }
+
+  const isInProgress = tournamentData?.status === 'ONGOING'
+
+  // ⭐ 로딩 상태
+  if (loading) {
+    return (
+      <div className='flex min-h-screen items-center justify-center bg-[#F7F8FA]'>
+        <div className='text-center'>
+          <Loader2 className='mx-auto h-8 w-8 animate-spin text-primary' />
+          <p className='mt-4 text-muted-foreground'>대회 정보를 불러오는 중...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // ⭐ 에러 상태
+  if (error || !tournamentData) {
+    return (
+      <div className='flex min-h-screen items-center justify-center bg-[#F7F8FA]'>
+        <div className='text-center'>
+          <p className='text-lg font-semibold text-destructive'>오류가 발생했습니다</p>
+          <p className='mt-2 text-muted-foreground'>{error || '대회를 찾을 수 없습니다.'}</p>
+          <Link to='/dashboard/tournaments'>
+            <button className='mt-4 rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary/90'>
+              대회 목록으로 돌아가기
+            </button>
+          </Link>
+        </div>
+      </div>
+    )
   }
 
   return (
