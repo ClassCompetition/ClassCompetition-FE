@@ -4,13 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+// RadioGroup 관련 import 제거
 import {
   GitBranch,
   Lock,
   AlertTriangle,
-  Shuffle,
-  PenTool,
   RefreshCw,
   Loader2,
   Trophy,
@@ -22,17 +20,15 @@ export function BracketOperationsSection({
   tournamentData,
   byeEnabled,
   setByeEnabled,
-  bracketGeneration,
-  setBracketGeneration,
   groupCount,
   setGroupCount,
   isInProgress,
   handleChange,
-  onManualBracketClick,
 }) {
   const [isGenerating, setIsGenerating] = useState(false)
   const isHybrid = tournamentData.format === 'HYBRID'
 
+  // 본선 토너먼트 시작 (하이브리드용)
   const handleStartPlayoff = async () => {
     if (!confirm('예선 리그를 종료하고 본선 토너먼트를 시작하시겠습니까?')) return
     setIsGenerating(true)
@@ -48,6 +44,7 @@ export function BracketOperationsSection({
     }
   }
 
+  // 대진표 생성 (랜덤 고정)
   const handleGenerateBracket = async () => {
     if (!confirm('대진표를 생성하시겠습니까? 대회가 시작되며 이 작업은 되돌릴 수 없습니다.')) {
       return
@@ -55,19 +52,11 @@ export function BracketOperationsSection({
 
     setIsGenerating(true)
     try {
-      if (bracketGeneration === 'random') {
-        // Random generation
-        await tournamentService.generateBracket(tournamentData.id)
-        alert('대진표가 생성되었습니다!')
-        window.location.href = `/dashboard/tournaments/${tournamentData.id}`
-      } else {
-        // Manual - open builder
-        if (onManualBracketClick) {
-          onManualBracketClick()
-        } else {
-          alert('수동 대진표 기능은 곧 추가됩니다')
-        }
-      }
+      // ⭐️ [수정] 조건문 제거 -> 무조건 랜덤 생성 API 호출
+      await tournamentService.generateBracket(tournamentData.id)
+      alert('대진표가 생성되었습니다!')
+      window.location.href = `/dashboard/tournaments/${tournamentData.id}`
+      
     } catch (err) {
       console.error(err)
       alert(err.response?.data?.error?.message || '대진표 생성에 실패했습니다')
@@ -140,82 +129,7 @@ export function BracketOperationsSection({
           </div>
         )}
 
-        <div className='space-y-3'>
-          <Label
-            className={cn(
-              'text-sm font-medium',
-              isInProgress ? 'text-[#6B7280]' : 'text-[#111827]',
-            )}
-          >
-            대진 생성 방식
-            {isInProgress && (
-              <span className='ml-2 text-xs text-[#ECA063]'>(진행 중에는 변경 불가)</span>
-            )}
-          </Label>
-          <RadioGroup
-            value={bracketGeneration}
-            onValueChange={(value) => {
-              setBracketGeneration(value)
-              handleChange()
-            }}
-            className='grid gap-3 sm:grid-cols-2'
-            disabled={isInProgress}
-          >
-            {/* ... Existing Radio Items ... */}
-            <Label
-              htmlFor='bracket-random'
-              className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all',
-                bracketGeneration === 'random'
-                  ? 'border-[#529DCB] bg-[#529DCB]/5'
-                  : 'border-[#E5E7EB]',
-                isInProgress && 'cursor-not-allowed opacity-60',
-              )}
-            >
-              <RadioGroupItem
-                value='random'
-                id='bracket-random'
-                className='mt-0.5'
-                disabled={isInProgress}
-              />
-              <div className='flex-1'>
-                <div className='flex items-center gap-2'>
-                  <Shuffle className='h-4 w-4 text-[#529DCB]' />
-                  <span className='font-medium text-[#111827]'>랜덤 생성</span>
-                </div>
-                <p className='mt-1 text-xs text-[#6B7280]'>
-                  참가 팀을 무작위로 대진표에 배치합니다.
-                </p>
-              </div>
-            </Label>
-            <Label
-              htmlFor='bracket-manual'
-              className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all',
-                bracketGeneration === 'manual'
-                  ? 'border-[#529DCB] bg-[#529DCB]/5'
-                  : 'border-[#E5E7EB]',
-                isInProgress && 'cursor-not-allowed opacity-60',
-              )}
-            >
-              <RadioGroupItem
-                value='manual'
-                id='bracket-manual'
-                className='mt-0.5'
-                disabled={isInProgress}
-              />
-              <div className='flex-1'>
-                <div className='flex items-center gap-2'>
-                  <PenTool className='h-4 w-4 text-[#529DCB]' />
-                  <span className='font-medium text-[#111827]'>직접 작성</span>
-                </div>
-                <p className='mt-1 text-xs text-[#6B7280]'>
-                  대회 관리자가 직접 대진표를 구성합니다.
-                </p>
-              </div>
-            </Label>
-          </RadioGroup>
-        </div>
+        {/* ⭐️ [삭제됨] 대진 생성 방식 선택 라디오 버튼 영역 제거 */}
 
         {/* Generate Bracket Button */}
         {canGenerateBracket && (
@@ -224,10 +138,9 @@ export function BracketOperationsSection({
               <GitBranch className='h-5 w-5 shrink-0 text-[#529DCB]' />
               <div className='flex-1'>
                 <p className='text-sm font-medium text-[#111827]'>대진표 생성</p>
+                {/* ⭐️ [수정] 텍스트 고정 */}
                 <p className='mt-1 text-xs text-[#6B7280]'>
-                  {bracketGeneration === 'random'
-                    ? '참가 팀을 랜덤으로 배치하여 대진표를 자동 생성합니다.'
-                    : '팀 매칭을 직접 선택하여 대진표를 구성합니다.'}
+                  참가 팀을 랜덤으로 배치하여 대진표를 자동 생성합니다.
                 </p>
                 <Button
                   onClick={handleGenerateBracket}

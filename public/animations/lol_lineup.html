@@ -10,7 +10,6 @@
       margin: 0;
       height: 100vh;
       overflow: hidden;
-      /* T1 테마 배경 */
       background: radial-gradient(circle at 50% 30%, #1c1c3c 0%, #0a0a12 90%);
       font-family: 'Oswald', sans-serif;
       display: flex;
@@ -19,7 +18,6 @@
       justify-content: center;
     }
 
-    /* 텍스처 오버레이 */
     .overlay {
         position: absolute; top: 0; left: 0; width: 100%; height: 100%;
         background-image: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
@@ -57,7 +55,7 @@
         text-transform: uppercase;
         border-bottom: 1px solid rgba(255,255,255,0.2);
         padding-bottom: 10px;
-        opacity: 0; transition: opacity 1s ease-out; /* 초기엔 숨김 */
+        opacity: 0; transition: opacity 1s ease-out; 
     }
 
     .team-info { display: flex; flex-direction: column; }
@@ -114,14 +112,26 @@
 
     .photo-area {
         flex-grow: 1; width: 100%; position: relative; overflow: hidden;
+        display: flex; justify-content: center; align-items: center; /* 텍스트 정렬 */
     }
     
     .player-img {
         width: 120%; height: 100%; object-fit: cover; object-position: top center;
         margin-left: -10%; filter: contrast(1.1) saturate(0.9);
         transition: transform 0.5s ease-out;
+        position: relative; z-index: 2;
     }
     .card.active .player-img { transform: scale(1.05); }
+
+    /* ⭐️ 배경 텍스트 스타일 */
+    .fallback-text {
+        position: absolute;
+        font-size: 120px;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.1);
+        z-index: 1;
+        font-family: 'Teko', sans-serif;
+    }
 
     .info-bar {
         height: 90px; background: #fff; display: flex;
@@ -165,6 +175,8 @@
   <script>
     // ================= [설정 및 데이터 로드] =================
     const API_BASE_URL = 'http://localhost:3000/api'; 
+    const SERVER_URL = 'http://localhost:3000';
+
     const urlParams = new URLSearchParams(window.location.search);
     const teamId = urlParams.get('teamId');
     const rawData = urlParams.get('data');
@@ -176,7 +188,8 @@
         players: []
     };
 
-    // 롤 포지션 정렬 순서 (탑-정글-미드-원딜-서폿)
+    let myInfo = { img: "", name: "", nickname: "" };
+
     const ROLE_ORDER = {
         "TOP": 1, "JUNGLE": 2, "JGL": 2, 
         "MID": 3, "MIDDLE": 3, 
@@ -184,7 +197,40 @@
         "SUPPORT": 5, "SUP": 5, "SPT": 5
     };
 
-    // ================= [SVG 아이콘 데이터] =================
+    // ================= [유틸리티 함수] =================
+    function getFullImageUrl(url) {
+        if (!url) return "";
+        if (url.startsWith('http')) return url;
+        return `${SERVER_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+    }
+
+    // 선수 데이터 매칭 함수
+    function applyPlayerMatching(players) {
+        return players.map(p => {
+            // LoL 전술판에서 이름은 'name' 필드에 들어있음 (보통 소환사명)
+            const boardName = p.name ? p.name.trim() : "";
+            
+            const isMe = (
+                (boardName !== "" && boardName === myInfo.name) || 
+                (boardName !== "" && boardName === myInfo.nickname)
+            );
+            
+            if (isMe) {
+                console.log(`🎯 [매칭 성공] ${boardName} 위치에 내 사진을 적용합니다.`);
+            }
+
+            let playerImg = p.characterImageUrl || p.avatarUrl || (isMe ? myInfo.img : "");
+            playerImg = getFullImageUrl(playerImg);
+
+            return {
+                role: normalizeRole(p.role || p.pos),
+                id: boardName || "PLAYER",
+                name: "SUMMONER", // 실명은 따로 없으므로 고정값
+                img: playerImg
+            };
+        });
+    }
+
     const roleSvgs = {
         "JUNGLE": `<svg class="role-svg" viewBox="0 0 112 125" fill="none"><path d="M64.5 60C66.9 64.8 68.1667 71.3333 68.5 74L74 61C73.6667 60 73.2 56 74 48C74.8 40 84.6667 13.3333 89.5 1C85.3333 6.66667 76 19.5 72 25.5C68 31.5 61.3333 44 58.5 49.5C59.5 51 62.1 55.2 64.5 60Z" fill="#091428"/><path d="M81 97.5C78.2 99.9 74.5 104.167 73 106L72.5 91.5C73 89.5 74.3 84.5 75.5 80.5C76.7 76.5 80 68 86.5 56.5C88.1667 54 92.9 47.7 96.5 44.5C100.1 41.3 106 37.5 111.5 34.5C104 43 105 42 98 54.5C92.302 64.6751 91.3333 80.6667 91.5 90C89.1667 91.5 83.8 95.1 81 97.5Z" fill="#091428"/><path d="M61 89C61 108.2 57.6667 121 56 125C43.2 105.8 26.6667 93 20 89C19.5 83 18 69.1 16 61.5C14 53.9 4.5 40.3333 0 34.5C4.5 36.5 15.4 42.2 23 49C30.6 55.8 35.8333 66.5 37.5 71C37.5 66.3333 37.2 54.4 36 44C34.8 33.6 25.8333 10.3333 21.5 0C25.3333 5.83333 33 15 39 25.5C43.1287 32.7252 61 65 61 89Z" fill="#091428"/></svg>`,
         "ADC": `<svg class="role-svg" viewBox="0 0 114 112" fill="none"><path d="M42 41H72V71H42V41Z" fill="black" fill-opacity="0.15"/><path d="M12.9448 112H114V10.9448L92 32.9448V91H33.9448L12.9448 112Z" fill="black" fill-opacity="0.15"/><path d="M78.4888 21H22V77.4888L0 99.4888V0H99.4888L78.4888 21Z" fill="black" fill-opacity="0.15"/><path d="M12.9448 112H114V10.9448L92 32.9448V91H33.9448L12.9448 112Z" fill="#091428"/></svg>`,
@@ -195,6 +241,8 @@
 
     // ================= [데이터 가져오기] =================
     async function loadData() {
+        await fetchCurrentUser(); // 내 정보 선로딩
+
         if (teamId) {
             console.log(`DB 조회: Team ID ${teamId}`);
             await fetchFromDB(teamId);
@@ -202,7 +250,7 @@
             console.log("URL 데이터 로드");
             loadFromURL();
         } else {
-            // 기본값 (T1 선수들)
+            // 기본값
             teamData.players = [
                 { role: "TOP", id: "ZEUS", name: "CHOI WOO-JE" },
                 { role: "JUNGLE", id: "ONER", name: "MUN HYEON-JUN" },
@@ -214,6 +262,22 @@
         }
     }
 
+    async function fetchCurrentUser() {
+        try {
+            if (!token) return;
+            const meRes = await fetch(`${API_BASE_URL}/auth/me`, { 
+                headers: { 'Authorization': `Bearer ${token}` } 
+            });
+            const meJson = await meRes.json();
+            if (meJson.success) {
+                const me = meJson.data;
+                myInfo.img = getFullImageUrl(me.avatarUrl || me.characterImageUrl || me.characterImage);
+                myInfo.name = me.name ? me.name.trim() : "";
+                myInfo.nickname = me.nickname ? me.nickname.trim() : "";
+            }
+        } catch (e) { console.error("내 정보 로드 실패:", e); }
+    }
+
     async function fetchFromDB(id) {
         try {
             const teamRes = await fetch(`${API_BASE_URL}/teams/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
@@ -221,27 +285,21 @@
             if (!teamJson.success) throw new Error("팀 정보 로드 실패");
             teamData.teamName = teamJson.data.name;
 
-            let tacticId = teamJson.data.representativeTacticId;
-            if (teamJson.data.representativeTactic?.id) tacticId = teamJson.data.representativeTactic.id;
+            let tacticId = teamJson.data.representativeTacticId || teamJson.data.representativeTactic?.id;
             
             if (!tacticId) { alert("대표 전술이 없습니다."); return; }
 
             const tacticRes = await fetch(`${API_BASE_URL}/tactics/${tacticId}`, { headers: { 'Authorization': `Bearer ${token}` } });
             const tacticJson = await tacticRes.json();
             
-            // 데이터 파싱 및 정렬
             const positions = typeof tacticJson.data.positions === 'string' 
                               ? JSON.parse(tacticJson.data.positions) 
                               : tacticJson.data.positions;
 
             if (Array.isArray(positions)) {
-                teamData.players = positions.map(p => ({
-                    role: normalizeRole(p.role || p.pos), // 역할 이름 표준화
-                    id: p.name || "PLAYER",
-                    name: "SUMMONER",
-                    img: `https://via.placeholder.com/400x500/091428/ffffff?text=${p.role || 'ROLE'}`
-                }));
-                sortPlayers(); // 탑-정글-미드... 순서 정렬
+                // 매칭 로직 적용
+                teamData.players = applyPlayerMatching(positions);
+                sortPlayers();
             }
             renderCards();
 
@@ -256,26 +314,20 @@
             const parsedPlayers = JSON.parse(decodeURIComponent(rawData));
             if (teamNameParam) teamData.teamName = teamNameParam;
             if (Array.isArray(parsedPlayers)) {
-                teamData.players = parsedPlayers.map(p => ({
-                    role: normalizeRole(p.role || p.pos),
-                    id: p.name,
-                    name: "PLAYER",
-                    img: `https://via.placeholder.com/400x500/091428/ffffff?text=${p.role || 'ROLE'}`
-                }));
+                // 매칭 로직 적용
+                teamData.players = applyPlayerMatching(parsedPlayers);
                 sortPlayers();
             }
             renderCards();
         } catch (e) { console.error(e); }
     }
 
-    // 포지션 정렬 함수
     function sortPlayers() {
         teamData.players.sort((a, b) => {
             return (ROLE_ORDER[a.role.toUpperCase()] || 99) - (ROLE_ORDER[b.role.toUpperCase()] || 99);
         });
     }
 
-    // 역할 이름 표준화 (JGL -> JUNGLE 등)
     function normalizeRole(role) {
         if (!role) return "MID";
         const r = role.toUpperCase();
@@ -286,7 +338,6 @@
         return r;
     }
 
-    // ================= [렌더링] =================
     function renderCards() {
         document.getElementById('team-name').innerText = teamData.teamName;
         const stage = document.getElementById('stage');
@@ -296,15 +347,16 @@
             const card = document.createElement('div');
             card.className = 'card';
             
-            // SVG 가져오기 (매핑 실패 시 기본값)
             let iconHtml = roleSvgs[p.role] || roleSvgs['MID'];
 
-            // 이미지가 없으면 placeholder 사용
-            const imgUrl = p.img || `https://via.placeholder.com/400x500/091428/ffffff?text=${p.role}`;
+            // ⭐️ 투명 이미지 & 배경 텍스트 적용
+            const emptyImg = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+            const imgUrl = p.img || emptyImg;
 
             card.innerHTML = `
                 <div class="photo-area">
-                    <img src="${imgUrl}" class="player-img" alt="${p.id}">
+                    <div class="fallback-text">${p.role}</div>
+                    <img src="${imgUrl}" class="player-img" alt="${p.id}" onerror="this.src='${emptyImg}'">
                 </div>
                 <div class="info-bar">
                     <div class="name-group">
@@ -318,34 +370,28 @@
         });
     }
 
-    // ================= [시작 이벤트] =================
     document.getElementById('start-screen').addEventListener('click', () => {
-        // 음악 재생
         const audio = document.getElementById('bgm');
         const playPromise = audio.play();
         if (playPromise !== undefined) {
             playPromise.catch(error => console.log("Audio failed:", error));
         }
 
-        // 화면 전환
         document.getElementById('start-screen').style.opacity = 0;
         setTimeout(() => { 
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('header').style.opacity = 1;
             
-            // 카드 순차 등장 애니메이션
             const cards = document.querySelectorAll('.card');
             cards.forEach((card, index) => {
                 setTimeout(() => {
                     card.classList.add('active');
-                }, index * 800); // 0.8초 간격
+                }, index * 800); 
             });
         }, 500);
     });
 
-    // 실행
     loadData();
-
   </script>
 </body>
 </html>

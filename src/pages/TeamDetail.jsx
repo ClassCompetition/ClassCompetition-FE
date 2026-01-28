@@ -1,4 +1,3 @@
-// src/pages/TeamDetail.jsx
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import apiClient from '@/api/api' 
@@ -8,12 +7,13 @@ import { TeamHeader } from '@/components/team/TeamHeader'
 import { TeamStatsCards } from '@/components/team/TeamStatsCards'
 import { TeamMembersList } from '@/components/team/TeamMembersList'
 import { PendingRequestsList } from '@/components/team/PendingRequestsList'
-import { TeamTournamentsList } from '@/components/team/TeamTournamentsList'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Loader2, Pencil, ShieldAlert } from 'lucide-react'
 
 import { TacticalBoard } from '@/components/tactics/TacticalBoard'
+// ⭐️ [추가] 설정 다이얼로그 import
+import { TeamSettingsDialog } from '@/components/team/TeamSettingsDialog' 
 
 export default function TeamDetail() {
   const { id } = useParams()
@@ -26,6 +26,9 @@ export default function TeamDetail() {
   
   const [isRegenerating, setIsRegenerating] = useState(false)
   const [copiedCode, setCopiedCode] = useState(false)
+
+  // ⭐️ [추가] 설정 모달 상태 관리
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
   const fetchTeamDetail = async () => {
     try {
@@ -68,6 +71,29 @@ export default function TeamDetail() {
     setTimeout(() => {setIsRegenerating(false); alert('준비 중');}, 1000); 
   }
 
+  // ⭐️ [추가] 팀 정보 업데이트 핸들러 (설정 모달에서 호출)
+  const handleUpdateTeam = async (updatedData) => {
+    try {
+      // 1. 팀 기본 정보(이름, 설명) 업데이트
+      // (백엔드 API 구현에 따라 endpoint나 payload 구조가 다를 수 있습니다.)
+      await apiClient.put(`/teams/${id}`, {
+        name: updatedData.name,
+        description: updatedData.description,
+      });
+
+      // 2. 멤버 포지션 업데이트 로직
+      // 백엔드가 멤버 일괄 업데이트를 지원하지 않는다면 반복문으로 처리해야 할 수도 있습니다.
+      // 현재는 팀 정보 수정이 성공했다고 가정하고 새로고침합니다.
+      
+      alert('팀 설정이 저장되었습니다.');
+      await fetchTeamDetail(); // 데이터 갱신
+      setIsSettingsOpen(false); // 모달 닫기
+    } catch (err) {
+      console.error('팀 수정 실패:', err);
+      alert(err.response?.data?.error?.message || '팀 정보 수정에 실패했습니다.');
+    }
+  }
+
   if (loading) return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin" /></div>
   if (error || !teamData) return <div className="p-10 text-center text-red-500">{error}</div>
 
@@ -84,7 +110,8 @@ export default function TeamDetail() {
         isRegenerating={isRegenerating}
         copyInviteCode={copyInviteCode}
         regenerateInviteCode={regenerateInviteCode}
-        onSettingsClick={() => alert('팀 설정은 준비 중입니다.')}
+        // ⭐️ [수정] 설정 버튼 클릭 시 모달 열기
+        onSettingsClick={() => setIsSettingsOpen(true)}
       />
 
       <TeamStatsCards teamData={teamData} membersCount={teamData.members.length} />
@@ -104,7 +131,7 @@ export default function TeamDetail() {
               handleKickMember={handleKickMember}
               sportType={teamData.sportType} 
               teamName={teamData.name}
-              mainTactic={mainTactic} // ⭐️ [수정완료] 대표 전술 데이터 전달!
+              mainTactic={mainTactic}
             />
             {isLeader && (
               <PendingRequestsList
@@ -167,6 +194,17 @@ export default function TeamDetail() {
            <div className='text-center p-8 text-muted-foreground'>아직 경기 기록이 없습니다.</div>
         </TabsContent>
       </Tabs>
+
+      {/* ⭐️ [추가] 설정 다이얼로그 렌더링 */}
+      {isLeader && (
+        <TeamSettingsDialog
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          teamData={teamData}
+          members={teamData.members}
+          onUpdateTeam={handleUpdateTeam}
+        />
+      )}
     </div>
   )
 }

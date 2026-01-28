@@ -158,6 +158,17 @@
         position: absolute; bottom: -25px; width: 120px; text-align: center;
         font-size: 16px; color: white; text-shadow: 1px 1px 2px black;
     }
+    .fallback-text {
+        position: absolute;
+        top: 50%; left: 50%;          /* 40% -> 50%로 변경하면 더 정중앙에 옵니다 */
+        transform: translate(-50%, -50%); 
+        font-size: 130px;             /* ⭐️ 여기를 100px -> 180px로 변경하세요! */
+        font-weight: 700;
+        color: rgba(255, 255, 255); /* 투명도 0.1 -> 0.15로 살짝 더 잘 보이게 조정 가능 */
+        z-index: 0;
+        font-family: 'Teko', sans-serif;
+        line-height: 1;               /* 글자 높이 간격 최소화 */
+    }
 
     @keyframes slideInLeft { from { transform: translateX(-50px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -207,37 +218,75 @@
     const API_BASE_URL = 'http://localhost:3000/api'; 
     const SERVER_URL = 'http://localhost:3000';
 
-    // URL 파라미터 읽기
     const urlParams = new URLSearchParams(window.location.search);
     const teamId = urlParams.get('teamId');
     const rawData = urlParams.get('data');
     const teamNameParam = urlParams.get('team');
-
     const token = localStorage.getItem('token');
 
-    // 기본 데이터 구조
     let teamData = {
         teamName: "MY TEAM",
         formation: "4-3-3",
-        coach: "MANAGER",
+        coach: "",
         players: [],
         substitutes: []
     };
 
-    // ================= [데이터 로드 로직] =================
+    // 내 정보 저장 변수
+    let myInfo = {
+        img: "",
+        name: "",
+        nickname: ""
+    };
+
+    // ================= [유틸리티 함수] =================
     function getFullImageUrl(url) {
         if (!url) return "";
-        if (url.startsWith('http')) return url; // 이미 전체 주소인 경우
-        // /uploads/... 로 시작하는 상대 경로인 경우 서버 주소와 합침
+        if (url.startsWith('http')) return url;
         return `${SERVER_URL}${url.startsWith('/') ? '' : '/'}${url}`;
     }
 
+    // 선수 데이터에 내 정보 매칭 적용하는 함수 (공통 로직)
+    function applyPlayerMatching(players) {
+        return players.map((p, idx) => {
+            const boardName = p.name ? p.name.trim() : "";
+            
+            // 이름 또는 닉네임 일치 여부 확인
+            const isMe = (
+                (boardName !== "" && boardName === myInfo.name) || 
+                (boardName !== "" && boardName === myInfo.nickname)
+            );
+            
+            if (isMe) {
+                console.log(`🎯 [매칭 성공] ${boardName} 위치에 내 사진을 적용합니다.`);
+            }
+
+            // 우선순위: 전술판 개별 사진 > 내 프로필 사진 (매칭시) > 기본값
+            let playerImg = p.characterImageUrl || p.avatarUrl || (isMe ? myInfo.img : "");
+            playerImg = getFullImageUrl(playerImg);
+
+            return {
+                ...p, // 기존 속성 유지
+                name: boardName || "미정",
+                number: p.number || (idx + 1),
+                pos: p.role || "POS",
+                x: p.x || 50,
+                y: p.y || 50,
+                img: playerImg
+            };
+        });
+    }
+
+    // ================= [데이터 로드 로직] =================
     async function loadData() {
+        // 1. 어떤 모드든 내 정보부터 가져옴
+        await fetchCurrentUser();
+
         if (teamId) {
             console.log(`팀 ID(${teamId})로 DB 조회 시작...`);
             await fetchFromDB(teamId);
         } else if (rawData) {
-            console.log("주소창 데이터로 로드 중...");
+            console.log("주소창 데이터(미리보기)로 로드 중...");
             loadFromURL();
         } else {
             console.warn("데이터 없음. 기본값 사용.");
@@ -248,37 +297,40 @@
         }
     }
 
-    async function fetchFromDB(id) {
+    // 내 정보 가져오기
+    async function fetchCurrentUser() {
         try {
-            // 1. ⭐️ [추가] 내 정보 먼저 가져오기 (내 사진을 찾기 위함)
-            let myImg = "";
-            let myName = "";
-            let myNickname = "";
-
+            if (!token) return;
             const meRes = await fetch(`${API_BASE_URL}/auth/me`, { 
                 headers: { 'Authorization': `Bearer ${token}` } 
             });
             const meJson = await meRes.json();
             if (meJson.success) {
                 const me = meJson.data;
-                // 백엔드 필드명(avatarUrl)에 맞춰 가져옴
-                myImg = getFullImageUrl(me.avatarUrl || me.characterImageUrl || me.characterImage);
-                myName = me.name;
-                myNickname = me.nickname;
+                myInfo.img = getFullImageUrl(me.avatarUrl || me.characterImageUrl || me.characterImage);
+                myInfo.name = me.name ? me.name.trim() : "";
+                myInfo.nickname = me.nickname ? me.nickname.trim() : "";
+                console.log(`✅ 내 정보 로드 완료: ${myInfo.name} / ${myInfo.nickname}`);
             }
+        } catch (e) {
+            console.error("내 정보 로드 실패:", e);
+        }
+    }
 
-            // 2. 팀 정보 가져오기
+    async function fetchFromDB(id) {
+        try {
             const teamRes = await fetch(`${API_BASE_URL}/teams/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
             const teamJson = await teamRes.json();
-            if (!teamJson.success) throw new Error("팀 정보 로드 실패");
             const team = teamJson.data;
             teamData.teamName = team.name;
             document.getElementById('team-name-text').innerText = team.name;
 
             let tacticId = team.representativeTacticId || team.representativeTactic?.id;
-            if (!tacticId) { alert("대표 전술이 없습니다."); return; }
+            if (!tacticId) {
+                console.warn("⚠️ 이 팀은 대표 전술이 설정되어 있지 않습니다.");
+                return;
+            }
 
-            // 3. 전술 정보 가져오기
             const tacticRes = await fetch(`${API_BASE_URL}/tactics/${tacticId}`, { headers: { 'Authorization': `Bearer ${token}` } });
             const tacticJson = await tacticRes.json();
             const tactic = tacticJson.data;
@@ -288,34 +340,14 @@
             const positions = typeof tactic.positions === 'string' ? JSON.parse(tactic.positions) : tactic.positions;
 
             if (Array.isArray(positions)) {
-                teamData.players = positions.map((p, idx) => {
-                    // ⭐️ [매칭 로그] 콘솔(F12)에서 이름이 왜 안 맞는지 확인할 수 있습니다.
-                    console.log(`매칭 확인: [보드상의 이름: ${p.name}] vs [내 이름: ${myName} / 내 닉네임: ${myNickname}]`);
-
-                    // 양쪽의 공백을 제거하고 비교
-                    const isMe = (
-                        (p.name && myName && p.name.trim() === myName.trim()) || 
-                        (p.name && myNickname && p.name.trim() === myNickname.trim())
-                    );
-                    
-                    if (isMe) console.log("✅ 매칭 성공! 내 사진을 표시합니다.");
-
-                    let playerImg = p.characterImageUrl || p.avatarUrl || (isMe ? myImg : "");
-                    playerImg = getFullImageUrl(playerImg);
-
-                    return {
-                        name: p.name || "Player",
-                        number: p.number || (idx + 1),
-                        pos: p.role || "POS",
-                        x: p.x || 50,
-                        y: p.y || 50,
-                        img: playerImg // 최종 결정된 이미지 주소
-                    };
-                });
+                // 공통 매칭 함수 사용
+                teamData.players = applyPlayerMatching(positions);
                 teamData.players.sort((a, b) => b.y - a.y);
             }
             initMiniMap();
-        } catch (error) { console.error("Data fetch error:", error); }
+        } catch (error) { 
+            console.error("❌ DB 데이터 로드 중 에러:", error); 
+        }
     }
 
     function loadFromURL() {
@@ -326,20 +358,15 @@
                 document.getElementById('team-name-text').innerText = teamNameParam;
             }
             if (Array.isArray(parsedPlayers)) {
-                teamData.players = parsedPlayers.map((p, idx) => ({
-                    name: p.name || "Player",
-                    number: p.number || (idx + 1),
-                    pos: p.role || "POS",
-                    x: p.x || 50,
-                    y: p.y || 50,
-                    img: p.characterImageUrl || p.avatarUrl || ""
-                }));
+                // 공통 매칭 함수 사용
+                teamData.players = applyPlayerMatching(parsedPlayers);
                 teamData.players.sort((a, b) => b.y - a.y);
             }
             initMiniMap();
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error("URL 데이터 파싱 에러:", e); }
     }
 
+    // ... (이하 initMiniMap, playNextSequence 등 기존 로직 그대로 유지) ...
     const pitchBox = document.getElementById('pitch-box');
     function initMiniMap() {
         pitchBox.innerHTML = '<div class="pitch-lines"></div> <div class="pitch-circle"></div>';
@@ -353,7 +380,6 @@
         });
     }
 
-    // ================= [애니메이션 시퀀스] =================
     const positionGroups = {
         'GK': ['GK'],
         'DF': ['DF', 'LB', 'RB', 'CB', 'LWB', 'RWB', 'SW'],
@@ -398,12 +424,10 @@
         const currentGroup = sequence[currentStep];
         const titleText = sequenceTitles[currentGroup];
         
-        // 1. 현재 그룹 선수들 찾기
         let targetPlayers = teamData.players.filter(p => {
             return getRoleGroup(p.pos) === currentGroup;
         });
 
-        // ⭐️ [핵심 수정] 2. 왼쪽(x값 작음) -> 오른쪽(x값 큼) 순서로 정렬
         targetPlayers.sort((a, b) => a.x - b.x);
 
         if (targetPlayers.length === 0) {
@@ -430,16 +454,20 @@
 
                 const card = document.createElement('div');
                 card.className = 'player-card';
-                const fallbackImg = `https://placehold.co/280x350/091428/ffffff?text=${p.pos}`;
-                const imgUrl = p.img || fallbackImg;
+                
+                // ⭐️ [수정] 1x1 투명 이미지 (사진이 없을 때 깨진 아이콘 대신 투명하게 처리)
+                const emptyImg = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+                const imgUrl = p.img || emptyImg;
                 
                 card.innerHTML = `
-                    <img src="${imgUrl}" class="player-img" onerror="this.src='${fallbackImg}'">
+                    <div class="fallback-text">${p.pos}</div>
+                    
+                    <img src="${imgUrl}" class="player-img" onerror="this.src='${emptyImg}'">
+                    
                     <div class="name-bar"><span class="back-number-large">${p.number}</span> ${p.name}</div>
                 `;
                 stage.appendChild(card);
 
-                // 동시에 등장 (시간차 없음)
                 setTimeout(() => { card.classList.add('appear'); }, 100);
             });
 
@@ -479,6 +507,6 @@
     }
 
     loadData();
-  </script>
+</script>
 </body>
 </html>

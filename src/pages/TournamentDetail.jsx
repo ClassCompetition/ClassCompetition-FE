@@ -300,10 +300,11 @@ export default function TournamentDetail() {
         return
       }
 
-      const team = participatingTeams.find((t) => t.id === selectedTeamIdForInfo)
-      if (!team) return
-
       try {
+        // 1. ⭐️ [변경] 참가 팀 목록에서 찾지 않고, API로 최신 상세 정보(멤버 포함)를 가져옴
+        const teamRes = await teamService.getTeam(selectedTeamIdForInfo) // 또는 getTeamById
+        const team = teamRes.data.data
+
         let tactic = null
         // 팀의 대표 전술 ID가 있다면 조회
         if (team.representativeTacticId) {
@@ -311,13 +312,19 @@ export default function TournamentDetail() {
             .getTacticById(team.representativeTacticId)
             .catch(() => null)
           tactic = res?.data?.data
+        } else if (team.representativeTactic?.id) {
+           // 혹시 team 정보 안에 전술 객체가 일부 들어있는 경우
+           const res = await tacticService
+            .getTacticById(team.representativeTactic.id)
+            .catch(() => null)
+           tactic = res?.data?.data
         }
 
         // 권한 확인 (내 팀 or 관리자 or 공개 전술)
-        const isMyTeam =
-          team.members?.some((m) => m.id === user?.id) ||
-          myLeadingTeams.some((t) => t.id === team.id)
-        const canViewTactic = isMyTeam || isManager || tactic?.isPublic
+        const isMyTeam = myTeams.some(t => t.id === team.id);
+        const isManagerOfTournament = isManager; // 상단 useMemo 변수 활용
+        
+        const canViewTactic = isMyTeam || isManagerOfTournament || tactic?.isPublic
 
         setSelectedTeamInfo({
           team,
@@ -325,12 +332,13 @@ export default function TournamentDetail() {
         })
       } catch (err) {
         console.error('Failed to fetch team details:', err)
-        setSelectedTeamInfo({ team, tactic: null })
+        const basicInfo = participatingTeams.find(t => t.id === selectedTeamIdForInfo);
+        setSelectedTeamInfo({ team: basicInfo, tactic: null })
       }
     }
 
     fetchTeamDetails()
-  }, [selectedTeamIdForInfo, participatingTeams, myLeadingTeams, isManager, user])
+  }, [selectedTeamIdForInfo, participatingTeams, myLeadingTeams, isManager, user, myTeams])
 
   // 필터링된 팀 목록
   const filteredTeams = useMemo(() => {
@@ -355,6 +363,47 @@ export default function TournamentDetail() {
     ONGOING: '진행 중',
     ENDED: '완료',
   }
+
+  // ⭐️ [추가] 팀 클릭 시 상세 정보(멤버, 전술) 불러오는 로직
+  useEffect(() => {
+    const fetchTeamDetails = async () => {
+      if (!selectedTeamIdForInfo) {
+        setSelectedTeamInfo(null)
+        return
+      }
+
+      try {
+        // 1. 팀 상세 정보 가져오기 (멤버 리스트 포함)
+        const teamRes = await teamService.getTeamById(selectedTeamIdForInfo) 
+        const teamData = teamRes.data.data
+
+        let tacticData = null
+
+        // 2. 대표 전술 정보 가져오기
+        const tacticId = teamData.representativeTacticId || teamData.representativeTactic?.id
+
+        if (tacticId) {
+          try {
+            const tacticRes = await tacticService.getTacticById(tacticId)
+            tacticData = tacticRes.data.data
+          } catch (e) {
+            console.log("전술 정보 로드 실패 (비공개거나 삭제됨)")
+          }
+        }
+
+        // 3. 데이터 저장
+        setSelectedTeamInfo({ team: teamData, tactic: tacticData })
+
+      } catch (err) {
+        console.error('팀 상세 정보 로드 실패:', err)
+        // 에러 시 기본 정보라도 보여주기
+        const basicInfo = participatingTeams.find(t => t.id === selectedTeamIdForInfo)
+        setSelectedTeamInfo({ team: basicInfo, tactic: null })
+      }
+    }
+
+    fetchTeamDetails()
+  }, [selectedTeamIdForInfo, participatingTeams])
 
   // 로딩 중
   if (loading) {
@@ -904,15 +953,28 @@ export default function TournamentDetail() {
             <div>
               <h4 className='mb-2 font-medium'>팀 멤버</h4>
               <div className='flex flex-wrap gap-2'>
-                {selectedTeamInfo?.team?.members?.map((member) => (
-                  <Badge key={member.id} variant='secondary'>
-                    {member.name} ({member.position}){member.role === 'leader' && ' 👑'}
-                  </Badge>
-                ))}
+                {selectedTeamInfo?.team?.members && selectedTeamInfo.team.members.length > 0 ? (
+                  selectedTeamInfo.team.members.map((member) => {
+                    // 1. 이름 가져오기 (User 테이블 연결 확인)
+                    const displayName = member.user?.name || member.user?.nickname || member.name || '이름 없음';
+                    
+                    // 2. 포지션 표시 (없으면 빈칸)
+                    const displayPos = member.position ? `(${member.position})` : '';
+
+                    return (
+                      <Badge key={member.id} variant='secondary' className="px-3 py-1">
+                        {displayName} <span className="ml-1 opacity-70">{displayPos}</span>
+                        {member.role === 'leader' && ' 👑'}
+                      </Badge>
+                    );
+                  })
+                ) : (
+                  <p className="text-sm text-muted-foreground">멤버 정보가 없습니다.</p>
+                )}
               </div>
             </div>
 
-            {/* 대표 전술 */}
+            {/* 대표 전술 (기존 코드 유지) */}
             <div>
               <div className='mb-2 flex items-center justify-between'>
                 <h4 className='font-medium'>대표 전술</h4>
@@ -920,10 +982,12 @@ export default function TournamentDetail() {
                   <Badge variant='outline'>{selectedTeamInfo.tactic.name}</Badge>
                 )}
               </div>
-              <TacticalBoardPreview
-                tactic={selectedTeamInfo?.tactic}
-                isLocked={selectedTeamInfo?.tactic?.isLocked}
-              />
+              <div className="rounded-lg border bg-muted/10 p-1">
+                <TacticalBoardPreview
+                  tactic={selectedTeamInfo?.tactic}
+                  isLocked={selectedTeamInfo?.tactic?.isLocked}
+                />
+              </div>
             </div>
           </div>
         </DialogContent>

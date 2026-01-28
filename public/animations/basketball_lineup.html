@@ -31,7 +31,7 @@
     .fade-out { opacity: 0; pointer-events: none; }
     .hidden { display: none !important; }
 
-    /* ⭐️ 시작 화면 (새로 추가됨) */
+    /* ⭐️ 시작 화면 */
     #start-screen {
         position: absolute; top: 0; left: 0; width: 100%; height: 100%;
         background: rgba(0, 0, 0, 0.95); z-index: 9999;
@@ -45,7 +45,7 @@
         cursor: pointer; font-family: 'Teko', sans-serif; text-transform: uppercase;
         box-shadow: 0 0 20px rgba(255, 107, 0, 0.6);
         transition: all 0.3s;
-        pointer-events: none; /* 클릭 이벤트를 부모에게 위임 */
+        pointer-events: none;
     }
     #start-screen:hover #start-btn {
         transform: scale(1.05); box-shadow: 0 0 40px rgba(255, 107, 0, 0.8);
@@ -82,6 +82,8 @@
       display: flex; flex-direction: column; justify-content: flex-end;
       opacity: 0; transform: translateY(100px) scale(0.95);
       transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      /* 배경색 추가 (사진 없을 때를 위해) */
+      background: rgba(0, 0, 0, 0.3); border-radius: 10px 10px 0 0;
     }
     .player-card.appear { opacity: 1; transform: translateY(0) scale(1); }
 
@@ -94,11 +96,25 @@
 
     .photo-box {
       width: 100%; height: 85%; display: flex; align-items: flex-end;
-      overflow: visible; z-index: 1;
+      overflow: hidden; z-index: 1; position: relative;
+      justify-content: center; /* 추가: 텍스트 중앙 정렬 */
     }
     .player-img {
       width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
       filter: drop-shadow(0 0 15px rgba(0,0,0,0.8));
+      position: relative; z-index: 2;
+    }
+    /* ⭐️ 배경 포지션 텍스트 */
+    .fallback-text {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 120px; 
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.15); 
+        z-index: 1;
+        font-family: 'Teko', sans-serif;
+        line-height: 1;
     }
 
     .info-bar {
@@ -130,50 +146,31 @@
 
     /* 왼쪽 사이드바 (후보/감독) */
     .sidebar {
-        width: 30%; height: 100%;
-        background: #000;
-        border: 3px solid #ff6b00;
-        border-radius: 10px;
+        width: 30%; height: 100%; background: #000;
+        border: 3px solid #ff6b00; border-radius: 10px;
         display: flex; flex-direction: column;
         padding: 30px; box-sizing: border-box;
         color: white; margin-right: 30px;
     }
-
     .sidebar-section { margin-bottom: 40px; }
     .section-title {
         color: #ff6b00; font-size: 3rem; font-weight: 700;
         border-bottom: 2px solid #ff6b00; margin-bottom: 15px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
+        text-transform: uppercase; letter-spacing: 1px;
     }
-    
-    .list-item {
-        font-size: 2rem; margin-bottom: 12px; display: flex; align-items: center;
-        color: #fff;
-    }
+    .list-item { font-size: 2rem; margin-bottom: 12px; display: flex; align-items: center; color: #fff; }
     .list-num { width: 50px; color: #aaa; font-weight: 600; text-align: left; }
     .coach-name { font-size: 2.5rem; font-weight: 600; color: #fff; text-transform: uppercase;}
 
     /* 오른쪽 코트 영역 */
     .court-container {
-        flex-grow: 1; height: 100%;
-        position: relative;
-        border: 4px solid #fff;
-        border-radius: 10px;
-        background: #cbb694; /* 우드 톤 */
-        overflow: hidden;
+        flex-grow: 1; height: 100%; position: relative;
+        border: 4px solid #fff; border-radius: 10px;
+        background: #cbb694; overflow: hidden;
         box-shadow: 0 20px 50px rgba(0,0,0,0.8);
     }
-
-    /* 코트 라인 (CSS Drawing) */
-    .court-lines {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-        pointer-events: none;
-    }
-    .line-half {
-        position: absolute; top: 0; left: 0; width: 100%; height: 2px;
-        background: rgba(255,255,255,0.6);
-    }
+    .court-lines { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    .line-half { position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: rgba(255,255,255,0.6); }
     .line-center-circle {
         position: absolute; top: 0; left: 50%; width: 140px; height: 140px;
         border: 3px solid rgba(255,255,255,0.6); border-radius: 50%;
@@ -190,22 +187,15 @@
         background: rgba(200, 150, 100, 0.2); transform: translateX(-50%);
     }
 
-    /* 선수 마커 */
     .court-marker {
-        position: absolute;
-        display: flex; flex-direction: column; align-items: center;
-        transform: translate(-50%, -50%);
-        z-index: 10;
-        transition: all 0.5s ease;
+        position: absolute; display: flex; flex-direction: column; align-items: center;
+        transform: translate(-50%, -50%); z-index: 10; transition: all 0.5s ease;
     }
     .marker-pos-circle {
-        width: 55px; height: 55px;
-        background: #ff6b00; border: 3px solid #111;
-        border-radius: 50%;
-        display: flex; justify-content: center; align-items: center;
+        width: 55px; height: 55px; background: #ff6b00; border: 3px solid #111;
+        border-radius: 50%; display: flex; justify-content: center; align-items: center;
         color: #111; font-size: 1.6rem; font-weight: 700;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-        position: relative; z-index: 2;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.4); position: relative; z-index: 2;
     }
     .marker-name-tag {
         background: #000; color: #fff; padding: 4px 15px;
@@ -214,7 +204,6 @@
         border: 2px solid #ff6b00; text-transform: uppercase;
         box-shadow: 0 5px 10px rgba(0,0,0,0.5);
     }
-
   </style>
 </head>
 <body>
@@ -264,10 +253,10 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. 데이터 및 API 설정
-    // ==========================================
+    // ================= [설정] =================
     const API_BASE_URL = 'http://localhost:3000/api'; 
+    const SERVER_URL = 'http://localhost:3000';
+
     const urlParams = new URLSearchParams(window.location.search);
     const teamId = urlParams.get('teamId');
     const rawData = urlParams.get('data');
@@ -280,7 +269,6 @@
         'https://t3.ftcdn.net/jpg/09/53/84/80/360_F_953848032_mVRfud6L0R5merSfZELujzNWDrBJrRCw.jpg'
     ];
 
-    // 기본 데이터 구조
     let teamData = {
         teamName: "MY TEAM",
         coach: "",
@@ -288,11 +276,51 @@
         substitutes: []
     };
 
-    // ==========================================
-    // 2. 데이터 로드 (API & URL 하이브리드)
-    // ==========================================
+    let myInfo = { img: "", name: "", nickname: "" };
+
+    // ================= [유틸리티 함수] =================
+    function getFullImageUrl(url) {
+        if (!url) return "";
+        if (url.startsWith('http')) return url;
+        return `${SERVER_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+    }
+
+    // 선수 데이터에 내 정보 매칭 적용
+    function applyPlayerMatching(players) {
+        return players.map((p, idx) => {
+            const boardName = p.name ? p.name.trim() : "";
+            
+            const isMe = (
+                (boardName !== "" && boardName === myInfo.name) || 
+                (boardName !== "" && boardName === myInfo.nickname)
+            );
+            
+            if (isMe) {
+                console.log(`🎯 [매칭 성공] ${boardName} 위치에 내 사진을 적용합니다.`);
+            }
+
+            let playerImg = p.characterImageUrl || p.avatarUrl || (isMe ? myInfo.img : "");
+            playerImg = getFullImageUrl(playerImg);
+
+            return {
+                ...p,
+                name: boardName || "PLAYER",
+                pos: p.role || "POS",
+                number: p.number || (idx + 1),
+                // 좌표 처리 (농구는 0~100 값을 %로 변환 필요)
+                coord: { 
+                    left: (p.x !== undefined ? p.x : 50) + '%', 
+                    top: (p.y !== undefined ? p.y : 50) + '%' 
+                },
+                img: playerImg
+            };
+        });
+    }
+
+    // ================= [데이터 로드] =================
     async function loadData() {
         setRandomBackground();
+        await fetchCurrentUser(); // 내 정보 선로딩
 
         if (teamId) {
             console.log(`팀 ID(${teamId})로 DB 조회...`);
@@ -304,52 +332,52 @@
             console.warn("데이터 없음. 기본값 사용.");
             teamData.players = Array(5).fill(0).map((_, i) => ({
                 pos: `P${i+1}`, number: i+1, name: `PLAYER ${i+1}`, 
-                img: `https://via.placeholder.com/300x400?text=P${i+1}`,
+                img: "",
                 coord: { top: '50%', left: `${20 + i*15}%` }
             }));
             renderAll();
         }
     }
 
+    async function fetchCurrentUser() {
+        try {
+            if (!token) return;
+            const meRes = await fetch(`${API_BASE_URL}/auth/me`, { 
+                headers: { 'Authorization': `Bearer ${token}` } 
+            });
+            const meJson = await meRes.json();
+            if (meJson.success) {
+                const me = meJson.data;
+                myInfo.img = getFullImageUrl(me.avatarUrl || me.characterImageUrl || me.characterImage);
+                myInfo.name = me.name ? me.name.trim() : "";
+                myInfo.nickname = me.nickname ? me.nickname.trim() : "";
+            }
+        } catch (e) { console.error("내 정보 로드 실패:", e); }
+    }
+
     async function fetchFromDB(id) {
         try {
-            // 1. 팀 정보
             const teamRes = await fetch(`${API_BASE_URL}/teams/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
             const teamJson = await teamRes.json();
             if (!teamJson.success) throw new Error("팀 정보 로드 실패");
-            
             teamData.teamName = teamJson.data.name;
 
-            // 2. 대표 전술
-            let tacticId = teamJson.data.representativeTacticId;
-            if (teamJson.data.representativeTactic?.id) tacticId = teamJson.data.representativeTactic.id;
-            
+            let tacticId = teamJson.data.representativeTacticId || teamJson.data.representativeTactic?.id;
             if (!tacticId) { alert("대표 전술이 설정되지 않았습니다."); return; }
 
             const tacticRes = await fetch(`${API_BASE_URL}/tactics/${tacticId}`, { headers: { 'Authorization': `Bearer ${token}` } });
             const tacticJson = await tacticRes.json();
-            if (!tacticJson.success) throw new Error("전술 로드 실패");
-
-            // 3. 포지션 데이터 파싱
+            
             const positions = typeof tacticJson.data.positions === 'string' 
                               ? JSON.parse(tacticJson.data.positions) 
                               : tacticJson.data.positions;
 
             if (Array.isArray(positions)) {
-                // 선발 5명 (좌표값 매핑)
-                teamData.players = positions.slice(0, 5).map((p, idx) => ({
-                    pos: p.role || "POS",
-                    number: p.number || (idx + 1),
-                    name: p.name || "PLAYER",
-                    // DB 좌표(0-100)를 CSS %로 변환
-                    coord: { left: (p.x || 50) + '%', top: (p.y || 50) + '%' },
-                    img: `https://via.placeholder.com/300x400/111/fff?text=${p.role || 'POS'}`
-                }));
-                // 정렬 (가드 -> 센터 순, 필요 시 로직 추가)
+                // 선발 5명만 사용
+                const starters = positions.slice(0, 5);
+                teamData.players = applyPlayerMatching(starters);
             }
-            
             renderAll();
-
         } catch (error) {
             console.error(error);
             alert("데이터 로드 실패: " + error.message);
@@ -362,21 +390,13 @@
             if (teamNameParam) teamData.teamName = teamNameParam;
             
             if (Array.isArray(parsedPlayers)) {
-                teamData.players = parsedPlayers.slice(0, 5).map((p, idx) => ({
-                    pos: p.role || "POS",
-                    number: p.number || (idx + 1),
-                    name: p.name || "PLAYER",
-                    coord: { left: (p.x || 50) + '%', top: (p.y || 50) + '%' },
-                    img: `https://via.placeholder.com/300x400/111/fff?text=${p.role || 'POS'}`
-                }));
+                const starters = parsedPlayers.slice(0, 5);
+                teamData.players = applyPlayerMatching(starters);
             }
             renderAll();
         } catch (e) { console.error(e); }
     }
 
-    // ==========================================
-    // 3. 렌더링 및 UI 업데이트
-    // ==========================================
     function setRandomBackground() {
         const randomIndex = Math.floor(Math.random() * backgrounds.length);
         document.body.style.backgroundImage = `url('${backgrounds[randomIndex]}')`;
@@ -392,19 +412,26 @@
     }
 
     function renderAll() {
-        // 제목
         document.getElementById('team-name').innerText = teamData.teamName;
         document.getElementById('coach-name').innerText = teamData.coach;
 
-        // Phase 1: 카드
         const stage = document.getElementById('stage');
         stage.innerHTML = '';
+        
         teamData.players.forEach((p) => {
             const card = document.createElement('div');
             card.className = 'player-card';
+            
+            // ⭐️ 투명 이미지 & 배경 텍스트 로직 적용
+            const emptyImg = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+            const imgUrl = p.img || emptyImg;
+
             card.innerHTML = `
                 <div class="position-badge">${p.pos}</div>
-                <div class="photo-box"><img src="${p.img}" class="player-img"></div>
+                <div class="photo-box">
+                    <div class="fallback-text">${p.pos}</div>
+                    <img src="${imgUrl}" class="player-img" onerror="this.src='${emptyImg}'">
+                </div>
                 <div class="info-bar">
                     <div class="number-box">${p.number}</div>
                     <div class="name-box"><span class="name-text">${p.name}</span></div>
@@ -414,17 +441,16 @@
         });
         setTimeout(() => { document.querySelectorAll('.name-text').forEach(el => fitText(el)); }, 50);
 
-        // Phase 2: 벤치 멤버 (임시 데이터 채우기)
+        // 벤치 멤버
         const benchList = document.getElementById('bench-list');
         benchList.innerHTML = '';
-    
         const subs = teamData.substitutes;
         subs.forEach(sub => {
             benchList.innerHTML += `
                 <div class="list-item"><span class="list-num">${sub.number}</span><span>${sub.name}</span></div>`;
         });
 
-        // Phase 2: 코트 마커
+        // 코트 마커
         const markersLayer = document.getElementById('court-markers-layer');
         markersLayer.innerHTML = '';
         teamData.players.forEach(p => {
@@ -442,23 +468,14 @@
         });
     }
 
-    // ==========================================
-    // 4. 시작 및 애니메이션 로직
-    // ==========================================
-    
-    // 시작 버튼 클릭 이벤트 (전체 화면 클릭)
+    // 시작 이벤트
     document.getElementById('start-screen').addEventListener('click', () => {
-        // 음악 재생
         const audio = document.getElementById('bgm');
         const playPromise = audio.play();
         if (playPromise !== undefined) {
-            playPromise.catch(error => { 
-                console.log("Audio Error:", error);
-                // 파일이 없어도 진행
-            });
+            playPromise.catch(error => { console.log("Audio Error:", error); });
         }
 
-        // 화면 전환
         document.getElementById('start-screen').style.opacity = 0;
         setTimeout(() => { 
             document.getElementById('start-screen').style.display = 'none';
@@ -471,12 +488,11 @@
         let totalAnimationTime = 0;
         
         cards.forEach((card, i) => {
-            const delay = i * 1000; // 1초 간격
+            const delay = i * 1000; 
             totalAnimationTime = delay + 2000; 
             setTimeout(() => { card.classList.add('appear'); }, delay); 
         });
 
-        // 모든 카드가 나온 후 전술판으로 전환
         setTimeout(transitionToPhase2, totalAnimationTime + 3000); 
     }
 
@@ -496,9 +512,7 @@
         }, 1000);
     }
 
-    // 로드 시작
     loadData();
-
   </script>
 </body>
 </html>

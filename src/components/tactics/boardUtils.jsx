@@ -14,9 +14,9 @@ export const initialPositions = {
     { id: '3', name: '', role: 'CB', x: 35, y: 80, color: 'bg-[#529DCB]' }, // Center Back -> CB
     { id: '4', name: '', role: 'CB', x: 65, y: 80, color: 'bg-[#529DCB]' },
     { id: '5', name: '', role: 'RB', x: 85, y: 75, color: 'bg-[#529DCB]' }, // Right Back -> RB
-    { id: '6', name: '', role: 'CMF', x: 30, y: 55, color: 'bg-[#71BF50]' }, // Central Mid -> CMF
-    { id: '7', name: '', role: 'CMF', x: 50, y: 50, color: 'bg-[#71BF50]' },
-    { id: '8', name: '', role: 'CMF', x: 70, y: 55, color: 'bg-[#71BF50]' },
+    { id: '6', name: '', role: 'CM', x: 30, y: 55, color: 'bg-[#71BF50]' }, // Central Mid -> CMF
+    { id: '7', name: '', role: 'CM', x: 50, y: 50, color: 'bg-[#71BF50]' },
+    { id: '8', name: '', role: 'CM', x: 70, y: 55, color: 'bg-[#71BF50]' },
     { id: '9', name: '', role: 'LW', x: 20, y: 25, color: 'bg-[#D46934]' }, // Left Wing -> LW
     { id: '10', name: '', role: 'ST', x: 50, y: 20, color: 'bg-[#D46934]' }, // Striker -> ST
     { id: '11', name: '', role: 'RW', x: 80, y: 25, color: 'bg-[#D46934]' }, // Right Wing -> RW
@@ -52,15 +52,14 @@ export const getColorByRole = (role) => {
 
     // 2. 미드필더 (Green)
     case 'MF':
-    case 'CM':
     case 'CM1':
     case 'CM2':
     case 'CM3':
-    case 'LMF':
-    case 'RMF':
-    case 'CMF':
-    case 'AMF':
-    case 'DMF':
+    case 'LM':
+    case 'RM':
+    case 'CM':
+    case 'AM':
+    case 'DM':
     case 'Ala L':
     case 'Ala R':
       return 'bg-[#71BF50]'
@@ -126,19 +125,19 @@ export const getRoleFromCoords = (x, y, boardType) => {
 
     // 3. 수비형 미드필더 (Y: 58 ~ 72) - 수비 바로 앞
     if (y > 58) {
-      return 'DMF' // 위치상 중앙/측면 구분 없이 보통 DMF로 통칭
+      return 'DM' // 위치상 중앙/측면 구분 없이 보통 DMF로 통칭
     }
 
     // 4. 중앙 미드필더 구역 (Y: 42 ~ 58) - 센터 서클 부근
     if (y > 42) {
-      if (x < 30) return 'LMF' // 왼쪽 미드필더
-      if (x > 70) return 'RMF' // 오른쪽 미드필더
-      return 'CMF' // 중앙 미드필더
+      if (x < 30) return 'LM' // 왼쪽 미드필더
+      if (x > 70) return 'RM' // 오른쪽 미드필더
+      return 'CM' // 중앙 미드필더
     }
 
     // 5. 공격형 미드필더 구역 (Y: 28 ~ 42) - 공격수 바로 뒤
     if (y > 28) {
-      return 'AMF'
+      return 'AM'
     }
 
     // 6. 공격수 라인 (Y: 0 ~ 28) - 최전방
