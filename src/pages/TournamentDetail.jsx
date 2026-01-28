@@ -150,7 +150,7 @@ export default function TournamentDetail() {
 
         // 참가 팀 목록 가져오기
         const participantsRes = await tournamentService
-          .getParticipants(id)
+          .getParticipants(id, 'ALL') // 👈 여기가 핵심입니다!
           .catch(() => ({ data: { data: [] } }))
         setParticipatingTeams(participantsRes.data.data || [])
 
@@ -276,7 +276,7 @@ export default function TournamentDetail() {
 
       // 참가 팀 목록 및 내 팀 정보 새로고침
       const [participantsRes, tournamentRes] = await Promise.all([
-        tournamentService.getParticipants(id),
+        tournamentService.getParticipants(id, 'ALL'), // 👈 여기 수정
         tournamentService.getTournamentById(id),
       ])
       setParticipatingTeams(participantsRes.data.data || [])
@@ -313,17 +313,17 @@ export default function TournamentDetail() {
             .catch(() => null)
           tactic = res?.data?.data
         } else if (team.representativeTactic?.id) {
-           // 혹시 team 정보 안에 전술 객체가 일부 들어있는 경우
-           const res = await tacticService
+          // 혹시 team 정보 안에 전술 객체가 일부 들어있는 경우
+          const res = await tacticService
             .getTacticById(team.representativeTactic.id)
             .catch(() => null)
-           tactic = res?.data?.data
+          tactic = res?.data?.data
         }
 
         // 권한 확인 (내 팀 or 관리자 or 공개 전술)
-        const isMyTeam = myTeams.some(t => t.id === team.id);
-        const isManagerOfTournament = isManager; // 상단 useMemo 변수 활용
-        
+        const isMyTeam = myTeams.some((t) => t.id === team.id)
+        const isManagerOfTournament = isManager // 상단 useMemo 변수 활용
+
         const canViewTactic = isMyTeam || isManagerOfTournament || tactic?.isPublic
 
         setSelectedTeamInfo({
@@ -332,7 +332,7 @@ export default function TournamentDetail() {
         })
       } catch (err) {
         console.error('Failed to fetch team details:', err)
-        const basicInfo = participatingTeams.find(t => t.id === selectedTeamIdForInfo);
+        const basicInfo = participatingTeams.find((t) => t.id === selectedTeamIdForInfo)
         setSelectedTeamInfo({ team: basicInfo, tactic: null })
       }
     }
@@ -374,7 +374,7 @@ export default function TournamentDetail() {
 
       try {
         // 1. 팀 상세 정보 가져오기 (멤버 리스트 포함)
-        const teamRes = await teamService.getTeamById(selectedTeamIdForInfo) 
+        const teamRes = await teamService.getTeamById(selectedTeamIdForInfo)
         const teamData = teamRes.data.data
 
         let tacticData = null
@@ -387,17 +387,16 @@ export default function TournamentDetail() {
             const tacticRes = await tacticService.getTacticById(tacticId)
             tacticData = tacticRes.data.data
           } catch (e) {
-            console.log("전술 정보 로드 실패 (비공개거나 삭제됨)")
+            console.log('전술 정보 로드 실패 (비공개거나 삭제됨)')
           }
         }
 
         // 3. 데이터 저장
         setSelectedTeamInfo({ team: teamData, tactic: tacticData })
-
       } catch (err) {
         console.error('팀 상세 정보 로드 실패:', err)
         // 에러 시 기본 정보라도 보여주기
-        const basicInfo = participatingTeams.find(t => t.id === selectedTeamIdForInfo)
+        const basicInfo = participatingTeams.find((t) => t.id === selectedTeamIdForInfo)
         setSelectedTeamInfo({ team: basicInfo, tactic: null })
       }
     }
@@ -508,49 +507,92 @@ export default function TournamentDetail() {
           </div>
         )}
 
-      {isParticipating ? (
-        <div className='mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-blue-800 flex items-center gap-3'>
-          <div className='rounded-full bg-blue-100 p-2'>
-            <Trophy className='h-4 w-4 text-blue-600' />
-          </div>
-          <div>
-            <p className='font-semibold'>참가 중인 대회입니다</p>
-            <p className='text-sm text-blue-600'>소속 팀: {participatingTeamName}</p>
-          </div>
-        </div>
-      ) : tournament.status === 'UPCOMING' || tournament.status === 'RECRUITING' ? (
+      {tournament.status === 'UPCOMING' || tournament.status === 'RECRUITING' || isParticipating ? (
         <div className='mb-6 space-y-4'>
           {myLeadingTeams.length > 0 ? (
             myLeadingTeams.map((team) => {
-              const isMatch = team.sportType === tournament.sportType
-              return (
-                <div
-                  key={team.id}
-                  className='flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 p-4'
-                >
-                  <div>
-                    <p className='font-semibold text-foreground'>
-                      {isMatch ? `'${team.name}' 팀으로 참가 가능` : `'${team.name}' 참가 불가`}
-                    </p>
-                    <p className='text-sm text-muted-foreground'>
-                      {isMatch ? (
-                        <>대회에 참가 신청할 수 있습니다.</>
-                      ) : (
-                        <>
-                          종목 불일치 (팀: {team.sport}, 대회: {tournament.sport})
-                        </>
-                      )}
-                    </p>
+              // 1. 이 팀이 현재 대회에 참가(또는 신청) 명단에 있는지 확인
+              // (참가 팀 목록에는 승인된 팀뿐만 아니라 PENDING 상태인 팀도 포함되어 있다고 가정)
+              // 만약 백엔드 getParticipants가 APPROVED만 준다면, 사용자의 신청 내역을 별도로 확인해야 할 수 있음.
+              // 하지만 앞선 코드 흐름상 participatingTeams에 내 팀이 포함되는 것으로 보임.
+              const participation = participatingTeams.find((pt) => pt.id === team.id)
+
+              // 2. 종목 일치 여부 확인
+              const isSportMatch = team.sportType === tournament.sportType
+
+              // 3. 상태에 따른 UI 결정
+              let statusBadge = null
+              let actionButton = null
+
+              if (participation) {
+                // A. 이미 신청/참가한 경우
+                const isApproved =
+                  participation.status === 'APPROVED' || participation.joinStatus === 'APPROVED'
+
+                statusBadge = (
+                  <div
+                    className={`rounded-full px-3 py-1 text-sm font-medium ${
+                      isApproved ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700'
+                    }`}
+                  >
+                    {isApproved ? '참가 확정' : '승인 대기 중'}
                   </div>
+                )
+
+                actionButton = (
+                  <Button variant='outline' disabled className='opacity-50'>
+                    신청 완료
+                  </Button>
+                )
+              } else if (isSportMatch) {
+                // B. 신청 가능 (종목 일치 & 미신청)
+                statusBadge = (
+                  <div className='text-sm text-muted-foreground'>
+                    대회에 참가 신청할 수 있습니다.
+                  </div>
+                )
+
+                actionButton = (
                   <Button
                     onClick={() => {
-                      setSelectedTeamId(team.id) // Re-use for modal context if needed, or just set a temp state
+                      setSelectedTeamId(team.id)
                       setIsApplyModalOpen(true)
                     }}
-                    disabled={!isMatch}
                   >
                     참가 신청
                   </Button>
+                )
+              } else {
+                // C. 종목 불일치
+                statusBadge = (
+                  <div className='text-sm text-red-500'>
+                    종목 불일치 (팀: {team.sport}, 대회: {tournament.sport})
+                  </div>
+                )
+
+                actionButton = (
+                  <Button variant='ghost' disabled>
+                    불가
+                  </Button>
+                )
+              }
+
+              return (
+                <div
+                  key={team.id}
+                  className={`flex items-center justify-between rounded-lg border p-4 ${
+                    participation ? 'border-blue-200 bg-blue-50' : 'border-primary/20 bg-primary/5'
+                  }`}
+                >
+                  <div>
+                    <div className='flex items-center gap-2'>
+                      <p className='font-semibold text-foreground'>{team.name}</p>
+                      {/* 참가 중인 팀이면 뱃지 추가 */}
+                      {participation && <Trophy className='h-4 w-4 text-blue-600' />}
+                    </div>
+                    <div className='mt-1'>{statusBadge}</div>
+                  </div>
+                  {actionButton}
                 </div>
               )
             })
@@ -567,8 +609,7 @@ export default function TournamentDetail() {
             </div>
           )}
         </div>
-      ) : /* 참가 자격이 없는 경우 (팀이 없거나 리더가 아님) 안내 메시지 -> 위 로직에서 handle되므로 여기는 빈 리스트일때만 진입 */
-      null}
+      ) : null}
       {/* 대회 헤더 */}
       <div className='mb-6'>
         <div className='flex items-start justify-between'>
@@ -956,20 +997,21 @@ export default function TournamentDetail() {
                 {selectedTeamInfo?.team?.members && selectedTeamInfo.team.members.length > 0 ? (
                   selectedTeamInfo.team.members.map((member) => {
                     // 1. 이름 가져오기 (User 테이블 연결 확인)
-                    const displayName = member.user?.name || member.user?.nickname || member.name || '이름 없음';
-                    
+                    const displayName =
+                      member.user?.name || member.user?.nickname || member.name || '이름 없음'
+
                     // 2. 포지션 표시 (없으면 빈칸)
-                    const displayPos = member.position ? `(${member.position})` : '';
+                    const displayPos = member.position ? `(${member.position})` : ''
 
                     return (
-                      <Badge key={member.id} variant='secondary' className="px-3 py-1">
-                        {displayName} <span className="ml-1 opacity-70">{displayPos}</span>
+                      <Badge key={member.id} variant='secondary' className='px-3 py-1'>
+                        {displayName} <span className='ml-1 opacity-70'>{displayPos}</span>
                         {member.role === 'leader' && ' 👑'}
                       </Badge>
-                    );
+                    )
                   })
                 ) : (
-                  <p className="text-sm text-muted-foreground">멤버 정보가 없습니다.</p>
+                  <p className='text-sm text-muted-foreground'>멤버 정보가 없습니다.</p>
                 )}
               </div>
             </div>
@@ -982,7 +1024,7 @@ export default function TournamentDetail() {
                   <Badge variant='outline'>{selectedTeamInfo.tactic.name}</Badge>
                 )}
               </div>
-              <div className="rounded-lg border bg-muted/10 p-1">
+              <div className='rounded-lg border bg-muted/10 p-1'>
                 <TacticalBoardPreview
                   tactic={selectedTeamInfo?.tactic}
                   isLocked={selectedTeamInfo?.tactic?.isLocked}
