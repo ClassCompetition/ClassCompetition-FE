@@ -52,7 +52,7 @@ const TIER_IMAGES = {
   MASTER: Master,
   GRANDMASTER: GrandMaster,
   CHALLENGER: Challenger,
-  UNRANKED: Unranked
+  UNRANKED: Unranked,
 }
 
 export function SportProfilesSection({
@@ -67,7 +67,7 @@ export function SportProfilesSection({
   const [formData, setFormData] = useState({})
   const [isLoadingRiot, setIsLoadingRiot] = useState(false)
   const [riotError, setRiotError] = useState(null)
-  const [summonerInput, setSummonerInput] = useState("")
+  const [summonerInput, setSummonerInput] = useState('')
 
   const sportProfiles = propSportProfiles || user.sportProfiles || { general: null, lol: null }
 
@@ -89,7 +89,7 @@ export function SportProfilesSection({
     setSelectedSport(sport)
     setRiotError(null)
     const existingProfile = sportProfiles[sport]
-    
+
     if (existingProfile) {
       setFormData(existingProfile)
     } else {
@@ -104,38 +104,38 @@ export function SportProfilesSection({
         setFormData({ height: '', weight: '', mainHand: '', mainFoot: '', mainPosition: '' })
       }
     }
-    setSummonerInput("") 
+    setSummonerInput('')
     setIsDialogOpen(true)
   }
 
   const handleLoadRiotData = async () => {
     if (!summonerInput) {
-      alert("소환사 닉네임을 입력해주세요. (예: Hide on bush#KR1)")
+      alert('소환사 닉네임을 입력해주세요. (예: Hide on bush#KR1)')
       return
     }
 
     try {
       setIsLoadingRiot(true)
       setRiotError(null)
-      
-      const res = await apiClient.post('/riot/summoner', { 
-        summonerName: summonerInput 
+
+      const res = await apiClient.post('/riot/summoner', {
+        summonerName: summonerInput,
       })
 
       if (res.data.success) {
         const { name, tier, mainChampions } = res.data.data
-        
-        setFormData(prev => ({
+
+        setFormData((prev) => ({
           ...prev,
-          lolNickname: name,      
-          tier: tier,             
-          mainChampions: mainChampions, 
+          lolNickname: name,
+          tier: tier,
+          mainChampions: mainChampions,
           // 주 라인은 API에서 제공하지 않으므로 기존 값 유지하거나 비움
         }))
       }
     } catch (error) {
       console.error(error)
-      setRiotError(error.response?.data?.error || "정보를 불러오는데 실패했습니다.")
+      setRiotError(error.response?.data?.error || '정보를 불러오는데 실패했습니다.')
     } finally {
       setIsLoadingRiot(false)
     }
@@ -175,8 +175,8 @@ export function SportProfilesSection({
       <CardContent>
         {/* 캐릭터 이미지 업로드 (기존 코드 유지) */}
         <div className='mb-6 p-4 rounded-lg border border-border bg-card'>
-           <Label className='text-sm font-medium mb-3 block'>캐릭터 이미지</Label>
-           <div className='flex items-center gap-4'>
+          <Label className='text-sm font-medium mb-3 block'>캐릭터 이미지</Label>
+          <div className='flex items-center gap-4'>
             {characterImageUrl ? (
               <div className='relative w-24 h-24 border-2 border-primary rounded-lg overflow-hidden flex-shrink-0'>
                 <img src={characterImageUrl} alt='캐릭터' className='w-full h-full object-cover' />
@@ -187,15 +187,24 @@ export function SportProfilesSection({
               </div>
             )}
             <div className='flex-1 space-y-2'>
-              <input type='file' accept='image/*' onChange={handleFileChange} className='hidden' id='char-upload' disabled={uploadingImage} />
+              <input
+                type='file'
+                accept='image/*'
+                onChange={handleFileChange}
+                className='hidden'
+                id='char-upload'
+                disabled={uploadingImage}
+              />
               <label htmlFor='char-upload'>
                 <Button type='button' variant='outline' size='sm' disabled={uploadingImage} asChild>
                   <span>{uploadingImage ? '업로드 중...' : '이미지 변경'}</span>
                 </Button>
               </label>
-              <p className='text-xs text-muted-foreground'>게임 내 애니메이션 스프라이트로 사용됩니다.</p>
+              <p className='text-xs text-muted-foreground'>
+                게임 내 애니메이션 스프라이트로 사용됩니다.
+              </p>
             </div>
-           </div>
+          </div>
         </div>
 
         <div className='grid gap-4 sm:grid-cols-2'>
@@ -205,7 +214,10 @@ export function SportProfilesSection({
             const hasProfile = !!profile
 
             return (
-              <div key={sport.value} className='rounded-lg border border-border bg-muted/30 p-4 space-y-4'>
+              <div
+                key={sport.value}
+                className='rounded-lg border border-border bg-muted/30 p-4 space-y-4'
+              >
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-3'>
                     <div className='flex h-10 w-10 items-center justify-center rounded-full bg-primary/10'>
@@ -218,10 +230,27 @@ export function SportProfilesSection({
                       </p>
                     </div>
                   </div>
-                  <Dialog open={isDialogOpen && selectedSport === sport.value} onOpenChange={setIsDialogOpen}>
+                  <Dialog
+                    open={isDialogOpen && selectedSport === sport.value}
+                    onOpenChange={setIsDialogOpen}
+                  >
                     <DialogTrigger asChild>
-                      <Button variant={hasProfile ? 'outline' : 'default'} size='sm' onClick={() => handleOpenDialog(sport.value)}>
-                        {hasProfile ? <><Edit className='mr-1 h-3 w-3' />수정</> : <><Plus className='mr-1 h-3 w-3' />생성</>}
+                      <Button
+                        variant={hasProfile ? 'outline' : 'default'}
+                        size='sm'
+                        onClick={() => handleOpenDialog(sport.value)}
+                      >
+                        {hasProfile ? (
+                          <>
+                            <Edit className='mr-1 h-3 w-3' />
+                            수정
+                          </>
+                        ) : (
+                          <>
+                            <Plus className='mr-1 h-3 w-3' />
+                            생성
+                          </>
+                        )}
                       </Button>
                     </DialogTrigger>
                     <DialogContent className='max-h-[90vh] overflow-y-auto'>
@@ -229,27 +258,40 @@ export function SportProfilesSection({
                         <DialogTitle>{sport.label} 프로필 설정</DialogTitle>
                         <DialogDescription>상세 정보를 입력하세요.</DialogDescription>
                       </DialogHeader>
-                      
+
                       <div className='space-y-4 py-4'>
                         {/* ⭐️ LoL 프로필 폼 */}
                         {sport.value === 'lol' ? (
                           <>
                             {/* 1. 불러오기 섹션 */}
                             <div className='space-y-2 rounded-md bg-muted/50 p-3 border'>
-                              <Label className="text-xs font-semibold">Riot API 연동</Label>
+                              <Label className='text-xs font-semibold'>Riot API 연동</Label>
                               <div className='flex gap-2'>
-                                <Input 
-                                  placeholder="소환사명 + #태그 (예: Faker#KR1)" 
+                                <Input
+                                  placeholder='소환사명 + #태그 (예: Faker#KR1)'
                                   value={summonerInput}
                                   onChange={(e) => setSummonerInput(e.target.value)}
-                                  className="h-9 text-sm"
+                                  className='h-9 text-sm'
                                 />
-                                <Button type="button" onClick={handleLoadRiotData} disabled={isLoadingRiot} size="sm">
-                                  {isLoadingRiot ? <Loader2 className="h-4 w-4 animate-spin" /> : "불러오기"}
+                                <Button
+                                  type='button'
+                                  onClick={handleLoadRiotData}
+                                  disabled={isLoadingRiot}
+                                  size='sm'
+                                >
+                                  {isLoadingRiot ? (
+                                    <Loader2 className='h-4 w-4 animate-spin' />
+                                  ) : (
+                                    '불러오기'
+                                  )}
                                 </Button>
                               </div>
-                              <p className='text-[10px] text-muted-foreground'>* 불러온 데이터는 수정할 수 없습니다.</p>
-                              {riotError && <p className="text-xs text-destructive mt-1">{riotError}</p>}
+                              <p className='text-[10px] text-muted-foreground'>
+                                * 불러온 데이터는 수정할 수 없습니다.
+                              </p>
+                              {riotError && (
+                                <p className='text-xs text-destructive mt-1'>{riotError}</p>
+                              )}
                             </div>
 
                             {/* 2. 롤 닉네임 (읽기 전용) */}
@@ -259,7 +301,7 @@ export function SportProfilesSection({
                                 value={formData.lolNickname || ''}
                                 readOnly
                                 className='bg-muted cursor-not-allowed font-medium'
-                                placeholder="API 불러오기를 이용해주세요"
+                                placeholder='API 불러오기를 이용해주세요'
                               />
                             </div>
 
@@ -268,51 +310,60 @@ export function SportProfilesSection({
                               <Label>주 라인</Label>
                               <Select
                                 value={formData.mainLane || ''}
-                                onValueChange={(value) => setFormData({ ...formData, mainLane: value })}
+                                onValueChange={(value) =>
+                                  setFormData({ ...formData, mainLane: value })
+                                }
                               >
                                 <SelectTrigger>
                                   <SelectValue placeholder='라인 선택' />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {['TOP', 'JGL', 'MID', 'ADC', 'SUP'].map((pos) => (
-                                    <SelectItem key={pos} value={pos}>{pos}</SelectItem>
+                                    <SelectItem key={pos} value={pos}>
+                                      {pos}
+                                    </SelectItem>
                                   ))}
                                 </SelectContent>
                               </Select>
-                              <p className='text-[10px] text-muted-foreground'>* 주 라인은 직접 선택해야 합니다.</p>
+                              <p className='text-[10px] text-muted-foreground'>
+                                * 주 라인은 직접 선택해야 합니다.
+                              </p>
                             </div>
 
                             {/* 4. 주 챔피언 (읽기 전용) */}
                             <div className='space-y-2'>
-                              <Label>주 챔피언 (TOP 3)</Label>
+                              <Label>주 챔피언 (TOP 5)</Label>
                               <Input
                                 value={formData.mainChampions || ''}
                                 readOnly
                                 className='bg-muted cursor-not-allowed'
-                                placeholder="API로 자동 입력됩니다"
+                                placeholder='API로 자동 입력됩니다'
                               />
                             </div>
 
                             {/* 5. ⭐️ 티어 표시 (이미지 + 텍스트) */}
                             <div className='space-y-2'>
                               <Label>티어</Label>
-                              <div className="flex items-center gap-4 p-3 border rounded-md bg-muted/30 min-h-[80px]">
+                              <div className='flex items-center gap-4 p-3 border rounded-md bg-muted/30 min-h-[80px]'>
                                 {formData.tier ? (
                                   <>
-                                    <img 
-                                      src={TIER_IMAGES[getTierName(formData.tier)] || TIER_IMAGES.UNRANKED} 
-                                      alt={formData.tier} 
-                                      className="w-16 h-16 object-contain drop-shadow-sm"
+                                    <img
+                                      src={
+                                        TIER_IMAGES[getTierName(formData.tier)] ||
+                                        TIER_IMAGES.UNRANKED
+                                      }
+                                      alt={formData.tier}
+                                      className='w-16 h-16 object-contain drop-shadow-sm'
                                     />
-                                    <div className="flex flex-col justify-center">
-                                      <span className="font-bold text-lg text-foreground">
+                                    <div className='flex flex-col justify-center'>
+                                      <span className='font-bold text-lg text-foreground'>
                                         {getTierName(formData.tier)}
                                       </span>
                                     </div>
                                   </>
                                 ) : (
-                                  <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                                    <AlertCircle className="h-4 w-4" />
+                                  <div className='flex items-center gap-2 text-muted-foreground text-sm'>
+                                    <AlertCircle className='h-4 w-4' />
                                     <span>정보가 없습니다. 불러오기를 진행해주세요.</span>
                                   </div>
                                 )}
@@ -325,50 +376,73 @@ export function SportProfilesSection({
                             <div className='grid grid-cols-2 gap-4'>
                               <div className='space-y-2'>
                                 <Label>키 (cm)</Label>
-                                <Input type='number' value={formData.height || ''} onChange={(e) => setFormData({ ...formData, height: e.target.value })} />
+                                <Input
+                                  type='number'
+                                  value={formData.height || ''}
+                                  onChange={(e) =>
+                                    setFormData({ ...formData, height: e.target.value })
+                                  }
+                                />
                               </div>
                               <div className='space-y-2'>
                                 <Label>몸무게 (kg)</Label>
-                                <Input type='number' value={formData.weight || ''} onChange={(e) => setFormData({ ...formData, weight: e.target.value })} />
+                                <Input
+                                  type='number'
+                                  value={formData.weight || ''}
+                                  onChange={(e) =>
+                                    setFormData({ ...formData, weight: e.target.value })
+                                  }
+                                />
                               </div>
                             </div>
                             <div className='space-y-2'>
-                                <Label htmlFor='mainHand'>주 손</Label>
-                                <Select
-                                  value={formData.mainHand || ''}
-                                  onValueChange={(val) => setFormData({ ...formData, mainHand: val })}
-                                >
-                                  <SelectTrigger><SelectValue placeholder='선택' /></SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value='오른손'>오른손</SelectItem>
-                                    <SelectItem value='왼손'>왼손</SelectItem>
-                                    <SelectItem value='양손'>양손</SelectItem>
-                                  </SelectContent>
-                                </Select>
+                              <Label htmlFor='mainHand'>주 손</Label>
+                              <Select
+                                value={formData.mainHand || ''}
+                                onValueChange={(val) => setFormData({ ...formData, mainHand: val })}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder='선택' />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value='오른손'>오른손</SelectItem>
+                                  <SelectItem value='왼손'>왼손</SelectItem>
+                                  <SelectItem value='양손'>양손</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div className='space-y-2'>
-                                <Label htmlFor='mainFoot'>주 발</Label>
-                                <Select
-                                  value={formData.mainFoot || ''}
-                                  onValueChange={(val) => setFormData({ ...formData, mainFoot: val })}
-                                >
-                                  <SelectTrigger><SelectValue placeholder='선택' /></SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value='오른발'>오른발</SelectItem>
-                                    <SelectItem value='왼발'>왼발</SelectItem>
-                                    <SelectItem value='양발'>양발</SelectItem>
-                                  </SelectContent>
-                                </Select>
+                              <Label htmlFor='mainFoot'>주 발</Label>
+                              <Select
+                                value={formData.mainFoot || ''}
+                                onValueChange={(val) => setFormData({ ...formData, mainFoot: val })}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder='선택' />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value='오른발'>오른발</SelectItem>
+                                  <SelectItem value='왼발'>왼발</SelectItem>
+                                  <SelectItem value='양발'>양발</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div className='space-y-2'>
                               <Label>주 포지션</Label>
-                              <Input value={formData.mainPosition || ''} onChange={(e) => setFormData({ ...formData, mainPosition: e.target.value })} />
+                              <Input
+                                value={formData.mainPosition || ''}
+                                onChange={(e) =>
+                                  setFormData({ ...formData, mainPosition: e.target.value })
+                                }
+                              />
                             </div>
                           </>
                         )}
                       </div>
                       <DialogFooter>
-                        <Button variant='outline' onClick={handleCancel}>취소</Button>
+                        <Button variant='outline' onClick={handleCancel}>
+                          취소
+                        </Button>
                         <Button onClick={handleSave}>저장</Button>
                       </DialogFooter>
                     </DialogContent>
