@@ -42,8 +42,8 @@ export function PredictionForm({
               예상 배당 x
               {(
                 matchData.predictions.totalBets === 0
-                  ? 2.0
-                  : 100 / (matchData.predictions.teamAPercent || 50)
+                  ? 1.8
+                  : 90 / (matchData.predictions.teamAPercent || 50)
               ).toFixed(2)}
             </p>
           </button>
@@ -66,8 +66,8 @@ export function PredictionForm({
               예상 배당 x
               {(
                 matchData.predictions.totalBets === 0
-                  ? 2.0
-                  : 100 / (matchData.predictions.teamBPercent || 50)
+                  ? 1.8
+                  : 90 / (matchData.predictions.teamBPercent || 50)
               ).toFixed(2)}
             </p>
           </button>
@@ -114,8 +114,8 @@ export function PredictionForm({
             {Math.floor(
               parseInt(betAmount) *
                 (matchData.predictions.totalBets === 0
-                  ? 2.0
-                  : 100 /
+                  ? 1.8
+                  : 90 /
                     (selectedTeam === 'A'
                       ? matchData.predictions.teamAPercent || 50
                       : matchData.predictions.teamBPercent || 50)),

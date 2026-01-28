@@ -251,8 +251,15 @@ export default function PredictionsPage() {
             const winnerId = match.winnerId
 
             // 배당률 (가상 계산: 100 / 퍼센트)
-            const ratioA = (stats.teamAPercent === 0 ? 1.0 : 100 / stats.teamAPercent).toFixed(2)
-            const ratioB = (stats.teamBPercent === 0 ? 1.0 : 100 / stats.teamBPercent).toFixed(2)
+            const ratioA = (stats.teamAPercent === 0 
+                ? 1.80 
+                : 90 / stats.teamAPercent
+            ).toFixed(2)
+            
+            const ratioB = (stats.teamBPercent === 0 
+                ? 1.80 
+                : 90 / stats.teamBPercent
+            ).toFixed(2)
 
             return (
               <Card
@@ -474,8 +481,8 @@ export default function PredictionsPage() {
                         <div className='mt-2 text-sm text-muted-foreground'>
                           배당 x
                           {((matchStats[selectedMatch.id]?.teamAPercent ?? 0) === 0
-                            ? 1.0
-                            : 100 / matchStats[selectedMatch.id]?.teamAPercent
+                            ? 1.80
+                            : 90 / matchStats[selectedMatch.id]?.teamAPercent
                           ).toFixed(2)}
                         </div>
                         {selectedTeam === 'A' && (
@@ -496,8 +503,8 @@ export default function PredictionsPage() {
                         <div className='mt-2 text-sm text-muted-foreground'>
                           배당 x
                           {((matchStats[selectedMatch.id]?.teamBPercent ?? 0) === 0
-                            ? 1.0
-                            : 100 / matchStats[selectedMatch.id]?.teamBPercent
+                            ? 1.80
+                            : 90 / matchStats[selectedMatch.id]?.teamBPercent
                           ).toFixed(2)}
                         </div>
                         {selectedTeam === 'B' && (

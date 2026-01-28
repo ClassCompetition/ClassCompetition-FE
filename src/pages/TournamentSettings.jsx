@@ -89,7 +89,7 @@ export default function TournamentSettings() {
         // Other settings...
         setMatchFormat(data.matchFormat || 'bo3')
         setScoreType(data.scoreType || 'set')
-        setBracketGeneration(data.bracketGeneration || 'random')
+        setBracketGeneration('random')
       } catch (err) {
         console.error('Failed to fetch tournament:', err)
         setError(err.response?.data?.error?.message || '대회 정보를 불러오는데 실패했습니다.')
@@ -121,7 +121,7 @@ export default function TournamentSettings() {
         groupCount: groupCount ? parseInt(groupCount) : null,
         matchFormat,
         scoreType,
-        // ... include other settings that are editable
+        bracketGeneration: 'random',
       })
 
       setHasChanges(false)
@@ -301,7 +301,6 @@ export default function TournamentSettings() {
               byeEnabled={byeEnabled}
               setByeEnabled={setByeEnabled}
               bracketGeneration={bracketGeneration}
-              setBracketGeneration={setBracketGeneration}
               groupCount={groupCount}
               setGroupCount={setGroupCount}
               isInProgress={isInProgress}

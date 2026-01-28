@@ -225,50 +225,6 @@ export default function TournamentCreate() {
               </div>
             )}
 
-            {/* 참가 팀 수 입력 제거됨 (동적 모집) */}
-
-            {selectedFormat === 'tournament' && (
-              <div className='space-y-3'>
-                <Label>대진표 생성 방식</Label>
-                <RadioGroup
-                  value={bracketGeneration}
-                  onValueChange={setBracketGeneration}
-                  className='grid gap-3 sm:grid-cols-2'
-                >
-                  {bracketGenerationTypes.map((type) => (
-                    <Label
-                      key={type.id}
-                      htmlFor={`bracket-${type.id}`}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-all hover:border-primary/50',
-                        bracketGeneration === type.id
-                          ? 'border-primary bg-primary/5'
-                          : 'border-border',
-                      )}
-                    >
-                      <RadioGroupItem
-                        value={type.id}
-                        id={`bracket-${type.id}`}
-                        className='mt-0.5'
-                      />
-                      <div className='flex-1'>
-                        <div className='flex items-center gap-2'>
-                          <type.icon className='h-4 w-4 text-primary' />
-                          <span className='font-medium text-foreground'>{type.name}</span>
-                        </div>
-                        <p className='mt-1 text-xs text-muted-foreground'>{type.description}</p>
-                      </div>
-                    </Label>
-                  ))}
-                </RadioGroup>
-                {bracketGeneration === 'manual' && (
-                  <p className='text-xs text-muted-foreground rounded-lg bg-muted p-3'>
-                    대회 생성 후 참가 팀이 확정되면 대진표를 직접 구성할 수 있습니다.
-                  </p>
-                )}
-              </div>
-            )}
-
             <div className='flex items-center justify-between rounded-lg border p-4'>
               <div className='space-y-0.5'>
                 <Label className='text-base'>비공개 대회</Label>
