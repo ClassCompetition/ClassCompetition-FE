@@ -8,7 +8,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { ArrowLeft, Gamepad2, Target, Trophy, CheckCircle, Copy, Check, Loader2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Gamepad2,
+  Target,
+  Trophy,
+  CheckCircle,
+  Copy,
+  Check,
+  Loader2,
+} from 'lucide-react'
 import { Textarea } from '@/components/ui/textarea'
 
 const sportTypes = [
@@ -106,7 +115,11 @@ export default function TeamCreate() {
         </Card>
 
         <div className='flex flex-col gap-3'>
-          <Button className='w-full' size='lg' onClick={() => navigate(`/dashboard/teams/${createdTeam.id}`)}>
+          <Button
+            className='w-full'
+            size='lg'
+            onClick={() => navigate(`/dashboard/teams/${createdTeam.id}`)}
+          >
             팀 상세 페이지로 이동
           </Button>
           <Button variant='outline' className='w-full' onClick={() => navigate('/dashboard/teams')}>

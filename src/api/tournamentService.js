@@ -91,10 +91,21 @@ export const tournamentService = {
   /**
    * 대회 참가자 목록 조회
    * @param {string|number} id - 대회 ID
+   * @param {string} status - 필터링할 상태 ('APPROVED' | 'PENDING' | 'ALL')
    * @returns {Promise} 참가 팀 목록
    */
-  getParticipants: (id) => {
-    return apiClient.get(`/api/tournaments/${id}/participants`)
+  getParticipants: (id, status = 'APPROVED') => {
+    return apiClient.get(`/api/tournaments/${id}/participants`, { params: { status } })
+  },
+
+  /**
+   * 참가 신청 승인/거절 (관리자)
+   * @param {string|number} id - 대회 ID
+   * @param {Object} data - { teamId, action: 'APPROVE' | 'REJECT' }
+   * @returns {Promise} 처리 결과
+   */
+  processParticipationRequest: (id, data) => {
+    return apiClient.post(`/api/tournaments/${id}/participants/process`, data)
   },
 
   /**
@@ -114,6 +125,14 @@ export const tournamentService = {
    */
   createManualBracket: (id, matches) => {
     return apiClient.post(`/api/tournaments/${id}/bracket/manual`, { matches })
+  },
+  /**
+   * 하이브리드 - 본선 토너먼트 시작
+   * @param {string|number} id - 대회 ID
+   * @returns {Promise}
+   */
+  startPlayoff: (id) => {
+    return apiClient.post(`/api/tournaments/${id}/playoff`)
   },
 }
 

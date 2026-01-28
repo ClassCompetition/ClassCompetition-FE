@@ -24,6 +24,7 @@ import { Edit, Plus, Gamepad2, Target, Loader2, AlertCircle, Upload } from 'luci
 import { useUser } from '@/contexts/UserContext'
 import { fetchRiotProfile } from '@/services/riotApi'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import userService from '@/api/userService'
 
 const sportTypes = [
   { value: 'general', label: '일반 스포츠', icon: Target },
@@ -36,7 +37,7 @@ export function SportProfilesSection({
   uploadingImage,
   sportProfiles: propSportProfiles,
 }) {
-  const { user, updateSportProfile } = useUser()
+  const { user, updateSportProfile, updateUser } = useUser()
   const [selectedSport, setSelectedSport] = useState(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [formData, setFormData] = useState({})
@@ -117,11 +118,30 @@ export function SportProfilesSection({
     setIsLoadingRiot(false)
   }
 
-  const handleSave = () => {
-    updateSportProfile(selectedSport, formData)
-    setIsDialogOpen(false)
-    setFormData({})
-    setSelectedSport(null)
+  const handleSave = async () => {
+    try {
+      // 1. 프로필 업데이트 요청 (백엔드 저장)
+      await updateSportProfile(selectedSport, formData)
+
+      // 2. ⭐️ [핵심] 최신 유저 정보 다시 불러오기
+      // 저장이 끝난 후, 백엔드에서 최신 데이터를 가져와야 UI가 갱신됩니다.
+      const response = await userService.getProfile() // 또는 getMe()
+
+      if (response.data.success) {
+        // 3. ⭐️ 받아온 최신 데이터로 프론트엔드 상태(Context) 즉시 업데이트
+        updateUser(response.data.data)
+      }
+
+      setIsDialogOpen(false)
+      setFormData({})
+      setSelectedSport(null)
+
+      // (선택사항) 성공 알림
+      // alert('저장되었습니다!')
+    } catch (error) {
+      console.error('저장 실패:', error)
+      alert('저장에 실패했습니다.')
+    }
   }
 
   const handleCancel = () => {
@@ -210,14 +230,7 @@ export function SportProfilesSection({
           {sportTypes.map((sport) => {
             const profile = sportProfiles[sport.value]
             const Icon = sport.icon
-            // Check if profile exists and has required fields
-            const hasProfile =
-              profile &&
-              // For LoL: check tier or nickname
-              ((sport.value === 'lol' && (profile.lolNickname || profile.tier)) ||
-                // For General: check position or hand/foot
-                (sport.value === 'general' &&
-                  (profile.mainPosition || profile.mainHand || profile.mainFoot || profile.height)))
+            const hasProfile = !!profile
 
             return (
               <div

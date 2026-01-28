@@ -13,9 +13,10 @@ export function PredictionForm({
   isSubmitting,
   onSubmit,
 }) {
-  const isBettingClosed = ['ended', 'ENDED', 'ongoing', 'ONGOING', 'LOCKED', 'DONE'].includes(
-    matchData.status,
-  )
+  const isBettingClosed =
+    !matchData.isBettingOpen ||
+    ['ended', 'ENDED', 'ongoing', 'ONGOING', 'LOCKED', 'DONE'].includes(matchData.status)
+
   return (
     <div className='space-y-6'>
       <div className='space-y-3'>
@@ -38,7 +39,12 @@ export function PredictionForm({
           >
             <p className='font-semibold text-foreground'>{matchData.teamA.name}</p>
             <p className='mt-1 text-sm text-muted-foreground'>
-              예상 배당 x{(100 / matchData.predictions.teamA).toFixed(2)}
+              예상 배당 x
+              {(
+                matchData.predictions.totalBets === 0
+                  ? 2.0
+                  : 100 / (matchData.predictions.teamAPercent || 50)
+              ).toFixed(2)}
             </p>
           </button>
           <button
@@ -57,7 +63,12 @@ export function PredictionForm({
           >
             <p className='font-semibold text-foreground'>{matchData.teamB.name}</p>
             <p className='mt-1 text-sm text-muted-foreground'>
-              예상 배당 x{(100 / matchData.predictions.teamB).toFixed(2)}
+              예상 배당 x
+              {(
+                matchData.predictions.totalBets === 0
+                  ? 2.0
+                  : 100 / (matchData.predictions.teamBPercent || 50)
+              ).toFixed(2)}
             </p>
           </button>
         </div>
@@ -102,10 +113,12 @@ export function PredictionForm({
             +
             {Math.floor(
               parseInt(betAmount) *
-                (100 /
-                  (selectedTeam === 'A'
-                    ? matchData.predictions.teamA
-                    : matchData.predictions.teamB)),
+                (matchData.predictions.totalBets === 0
+                  ? 2.0
+                  : 100 /
+                    (selectedTeam === 'A'
+                      ? matchData.predictions.teamAPercent || 50
+                      : matchData.predictions.teamBPercent || 50)),
             ).toLocaleString()}{' '}
             P
           </p>

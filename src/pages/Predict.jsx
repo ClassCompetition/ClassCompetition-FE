@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { PredictionSuccess } from '@/components/match/PredictionSuccess'
 import { useUser } from '@/contexts/UserContext'
-import { tournamentService, predictionService } from '@/api'
+import { predictionService } from '@/api'
 
 export default function PredictionsPage() {
   const { user } = useUser()
@@ -39,69 +39,75 @@ export default function PredictionsPage() {
       try {
         setLoading(true)
 
-        // Get ongoing tournaments
-        const tourRes = await tournamentService.getAllTournaments({ status: 'ONGOING' })
-        const tournaments = tourRes.data.data || []
+        // 1. 백엔드에서 경기 목록 + 배당률 + 내 베팅 정보를 한 번에 가져옴
+        const res = await predictionService.getBettingMatches()
+        const apiData = res.data.data || []
 
-        // Extract all matches from tournament brackets
-        const allMatches = []
-        for (const tournament of tournaments) {
-          try {
-            const bracketRes = await tournamentService.getBracket(tournament.id)
-            const bracket = bracketRes.data.data || []
+        // 2. 프론트엔드 상태에 맞게 데이터 가공
+        const mappedMatches = apiData.map((m) => ({
+          id: m.id,
+          tournamentName: m.tournament,
+          tournamentId: m.tournamentId, // 필요하다면
+          sport: m.sport,
+          date: m.date,
+          time: new Date(m.date).toLocaleTimeString('ko-KR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          teamA: { id: m.teamAId, name: m.teamA },
+          teamB: { id: m.teamBId, name: m.teamB },
+          teamAId: m.teamAId,
+          teamBId: m.teamBId,
+          status: m.status, // PENDING, COMPLETED 등
+          winnerId: m.winnerId,
+          // API가 주는 배당률 사용
+          predictionA: m.ratioA,
+          predictionB: m.ratioB,
+          isBettingOpen: m.isBettingOpen,
+          userBet: m.userBet,
+        }))
 
-            // Flatten all matches from all rounds
-            for (const round of bracket) {
-              for (const match of round.matches || []) {
-                allMatches.push({
-                  ...match,
-                  tournamentName: tournament.name,
-                  tournamentId: tournament.id,
-                  sport: tournament.sport,
-                })
-              }
-            }
-          } catch (error) {
-            console.error(`Failed to fetch bracket for tournament ${tournament.id}:`, error)
+        setMatches(mappedMatches)
+
+        // 3. 통계 및 내 예측 정보 분리 저장
+        const newMatchStats = {}
+        const newUserPredictions = []
+
+        apiData.forEach((m) => {
+          // 배당률을 퍼센트로 변환 (UI 표시용)
+          // ratio = 100 / percent  =>  percent = 100 / ratio
+          let pctA = m.ratioA > 0 ? Math.round(100 / m.ratioA) : 50
+          let pctB = m.ratioB > 0 ? Math.round(100 / m.ratioB) : 50
+
+          // 초기값 2.0배 (50%) 설정을 따름
+          /*
+          // [FIX] 둘 다 100%면(베팅이 없어서 배당이 1.0인 경우) 0:0으로 보정 (빈 바 표시)
+          if (pctA === 100 && pctB === 100) {
+            pctA = 0
+            pctB = 0
           }
-        }
+          */
 
-        setMatches(allMatches)
-
-        // Fetch user's predictions
-        const predRes = await predictionService.getUserPredictions(user.id)
-        setUserPredictions(predRes.data.data || [])
-
-        // Fetch match statistics for each match
-        const statsMap = {}
-        for (const match of allMatches) {
-          try {
-            const statsRes = await predictionService.getMatchPredictions(match.id)
-            const predictions = statsRes.data.data || []
-
-            if (predictions.length > 0) {
-              const teamACount = predictions.filter(
-                (p) => p.predictedTeamId === match.teamAId,
-              ).length
-              const teamBCount = predictions.filter(
-                (p) => p.predictedTeamId === match.teamBId,
-              ).length
-              const total = predictions.length
-
-              statsMap[match.id] = {
-                teamAPercent: total > 0 ? Math.round((teamACount / total) * 100) : 50,
-                teamBPercent: total > 0 ? Math.round((teamBCount / total) * 100) : 50,
-                totalBets: total,
-              }
-            } else {
-              statsMap[match.id] = { teamAPercent: 50, teamBPercent: 50, totalBets: 0 }
-            }
-          } catch {
-            statsMap[match.id] = { teamAPercent: 50, teamBPercent: 50, totalBets: 0 }
+          newMatchStats[m.id] = {
+            teamAPercent: pctA,
+            teamBPercent: pctB,
+            totalBets: 0, // API에서 총 베팅 수를 안 주면 0 처리 (필요 시 백엔드 수정)
           }
-        }
 
-        setMatchStats(statsMap)
+          // 내 베팅 정보가 있다면 리스트에 추가
+          if (m.userBet) {
+            newUserPredictions.push({
+              matchId: m.id,
+              predictedTeamId: m.userBet.selectedTeamId,
+              points: m.userBet.amount,
+              isCorrect: m.winnerId === m.userBet.selectedTeamId,
+              pointsEarned: m.earnedPoints,
+            })
+          }
+        })
+
+        setMatchStats(newMatchStats)
+        setUserPredictions(newUserPredictions)
       } catch (error) {
         console.error('Failed to fetch matches:', error)
       } finally {
@@ -113,9 +119,18 @@ export default function PredictionsPage() {
   }, [user])
 
   const handleOpenBetting = (match) => {
-    // Check if betting is possible
+    // 마감된 경기 클릭 방지
+    if (!match.isBettingOpen && match.status !== 'COMPLETED') return
+
     const userPrediction = userPredictions.find((p) => p.matchId === match.id)
-    if (match.status === 'COMPLETED' || userPrediction) return
+    // status 체크 로직 강화
+    if (
+      match.status === 'COMPLETED' ||
+      match.status === 'DONE' ||
+      match.status === 'ENDED' ||
+      userPrediction
+    )
+      return
 
     setSelectedMatch(match)
     setSelectedTeam(null)
@@ -131,8 +146,8 @@ export default function PredictionsPage() {
 
       await predictionService.createPrediction({
         matchId: selectedMatch.id,
-        predictedTeamId,
-        points: Number(betAmount),
+        selectedTeamId: predictedTeamId, // predictedTeamId -> selectedTeamId
+        betAmount: Number(betAmount), // points -> betAmount
       })
 
       // Refresh predictions
@@ -141,25 +156,28 @@ export default function PredictionsPage() {
 
       // Refresh match stats
       const statsRes = await predictionService.getMatchPredictions(selectedMatch.id)
-      const predictions = statsRes.data.data || []
-      const teamACount = predictions.filter(
-        (p) => p.predictedTeamId === selectedMatch.teamAId,
-      ).length
-      const teamBCount = predictions.filter(
-        (p) => p.predictedTeamId === selectedMatch.teamBId,
-      ).length
-      const total = predictions.length
+      const statsData = statsRes.data.data || {}
 
       setMatchStats((prev) => ({
         ...prev,
         [selectedMatch.id]: {
-          teamAPercent: total > 0 ? Math.round((teamACount / total) * 100) : 50,
-          teamBPercent: total > 0 ? Math.round((teamBCount / total) * 100) : 50,
-          totalBets: total,
+          teamAPercent: statsData.teamAPercent || 50,
+          teamBPercent: statsData.teamBPercent || 50,
+          totalBets: statsData.totalBets || 0,
         },
       }))
 
       setSubmitted(true)
+      const updatedPredictions = [
+        ...userPredictions,
+        {
+          matchId: selectedMatch.id,
+          predictedTeamId,
+          points: Number(betAmount),
+          isCorrect: false,
+        },
+      ]
+      setUserPredictions(updatedPredictions)
     } catch (error) {
       console.error('Prediction failed:', error)
       alert('예측 제출에 실패했습니다: ' + (error.response?.data?.error?.message || error.message))
@@ -172,7 +190,7 @@ export default function PredictionsPage() {
 
     if (match.status === 'COMPLETED') return 'COMPLETED'
     if (userPrediction) return 'BET_PLACED'
-    // TODO: Check if betting is closed based on match start time
+    if (!match.isBettingOpen) return 'CLOSED'
     return 'OPEN'
   }
 
@@ -207,7 +225,7 @@ export default function PredictionsPage() {
 
         <Card className='bg-primary/10 border-primary/20 min-w-[200px]'>
           <CardContent className='p-4 flex items-center justify-between'>
-            <span className='font-semibold text-primary-foreground/80 text-sm'>내 보유 포인트</span>
+            <span className='font-semibold text-primary text-sm'>내 보유 포인트</span>
             <div className='flex items-center gap-2 font-bold text-xl text-primary'>
               <Coins className='w-5 h-5 fill-current' />
               {(user?.points || 0).toLocaleString()} P
@@ -233,8 +251,8 @@ export default function PredictionsPage() {
             const winnerId = match.winnerId
 
             // 배당률 (가상 계산: 100 / 퍼센트)
-            const ratioA = stats.teamAPercent > 0 ? (100 / stats.teamAPercent).toFixed(2) : '2.00'
-            const ratioB = stats.teamBPercent > 0 ? (100 / stats.teamBPercent).toFixed(2) : '2.00'
+            const ratioA = (stats.teamAPercent === 0 ? 1.0 : 100 / stats.teamAPercent).toFixed(2)
+            const ratioB = (stats.teamBPercent === 0 ? 1.0 : 100 / stats.teamBPercent).toFixed(2)
 
             return (
               <Card
@@ -275,7 +293,18 @@ export default function PredictionsPage() {
                       <div className='text-xs text-primary font-bold'>x{ratioA}배</div>
                     </div>
 
-                    <div className='text-xl font-black text-muted-foreground/30 italic'>VS</div>
+                    <div className='flex flex-col items-center gap-2'>
+                      <span className='text-sm font-bold text-muted-foreground'>VS</span>
+                      {match.status === 'COMPLETED' ? (
+                        <Badge variant='secondary'>종료</Badge>
+                      ) : !match.isBettingOpen ? ( // ⭐️ 당일이거나 지났으면 '마감'
+                        <Badge variant='destructive'>마감</Badge>
+                      ) : (
+                        <Badge className='bg-green-500/10 text-green-500 hover:bg-green-500/20'>
+                          진행중
+                        </Badge>
+                      )}
+                    </div>
 
                     {/* Team B */}
                     <div
@@ -326,26 +355,29 @@ export default function PredictionsPage() {
                       </>
                     )}
 
-                    {matchState === 'BET_PLACED' && (
-                      <div className='rounded-lg bg-primary/10 p-3 text-sm'>
-                        <div className='flex items-center justify-between'>
-                          <span className='text-muted-foreground'>내 예측:</span>
-                          <span className='font-bold text-primary'>{getBetTeamName(match)}</span>
-                        </div>
-                        <div className='flex items-center justify-between mt-1'>
-                          <span className='text-muted-foreground'>베팅 포인트:</span>
-                          <span className='font-bold'>{userPrediction?.points}P</span>
-                        </div>
+                    {/* 하단 버튼 영역 */}
+                    {match.userBet ? (
+                      // 이미 참여한 경우
+                      <div className='mt-4 rounded-lg bg-primary/10 p-3 text-center'>
+                        <p className='text-sm font-medium text-primary'>
+                          내 예측:{' '}
+                          {match.userBet.selectedTeamId === match.teamA.id
+                            ? match.teamA.name
+                            : match.teamB.name}
+                        </p>
+                        <p className='text-xs text-muted-foreground'>
+                          {match.userBet.amount.toLocaleString()} P
+                        </p>
                       </div>
-                    )}
-
-                    {(matchState === 'OPEN' || matchState === 'CLOSED') && (
+                    ) : (
+                      // 참여하지 않은 경우
                       <Button
-                        className='w-full mt-2'
-                        variant={matchState === 'OPEN' ? 'default' : 'secondary'}
-                        disabled={matchState === 'CLOSED'}
+                        className='mt-4 w-full'
+                        // ⭐️ 베팅 기간이 아니면(당일 포함) 버튼 비활성화
+                        disabled={!match.isBettingOpen}
+                        onClick={() => handleOpenBetting(match)}
                       >
-                        {matchState === 'OPEN' ? '예측하기' : '베팅 마감'}
+                        {match.isBettingOpen ? '예측하기' : '예측 마감'}
                       </Button>
                     )}
                   </div>
@@ -398,31 +430,28 @@ export default function PredictionsPage() {
                   <div className='rounded-lg border bg-card p-4'>
                     <div className='mb-3 flex items-center justify-between'>
                       <h4 className='font-semibold'>현재 예측 현황</h4>
-                      <span className='text-sm text-muted-foreground'>
-                        {matchStats[selectedMatch.id]?.totalBets || 0}명 참여
-                      </span>
                     </div>
                     <div className='space-y-2'>
                       <div className='flex items-center justify-between text-sm'>
                         <span>{selectedMatch.teamA?.name}</span>
                         <span className='font-bold text-primary'>
-                          {matchStats[selectedMatch.id]?.teamAPercent || 50}%
+                          {matchStats[selectedMatch.id]?.teamAPercent ?? 0}%
                         </span>
                       </div>
                       <div className='relative h-3 overflow-hidden rounded-full bg-muted'>
                         <div
                           className='absolute left-0 top-0 h-full bg-primary transition-all'
-                          style={{ width: `${matchStats[selectedMatch.id]?.teamAPercent || 50}%` }}
+                          style={{ width: `${matchStats[selectedMatch.id]?.teamAPercent ?? 0}%` }}
                         />
                         <div
                           className='absolute right-0 top-0 h-full bg-accent transition-all'
-                          style={{ width: `${matchStats[selectedMatch.id]?.teamBPercent || 50}%` }}
+                          style={{ width: `${matchStats[selectedMatch.id]?.teamBPercent ?? 0}%` }}
                         />
                       </div>
                       <div className='flex items-center justify-between text-sm'>
                         <span>{selectedMatch.teamB?.name}</span>
                         <span className='font-bold text-accent'>
-                          {matchStats[selectedMatch.id]?.teamBPercent || 50}%
+                          {matchStats[selectedMatch.id]?.teamBPercent ?? 0}%
                         </span>
                       </div>
                     </div>
@@ -444,7 +473,10 @@ export default function PredictionsPage() {
                         <div className='font-bold text-lg'>{selectedMatch.teamA?.name}</div>
                         <div className='mt-2 text-sm text-muted-foreground'>
                           배당 x
-                          {(100 / (matchStats[selectedMatch.id]?.teamAPercent || 50)).toFixed(2)}
+                          {((matchStats[selectedMatch.id]?.teamAPercent ?? 0) === 0
+                            ? 1.0
+                            : 100 / matchStats[selectedMatch.id]?.teamAPercent
+                          ).toFixed(2)}
                         </div>
                         {selectedTeam === 'A' && (
                           <CheckCircle2 className='mx-auto mt-2 h-6 w-6 text-primary' />
@@ -463,7 +495,10 @@ export default function PredictionsPage() {
                         <div className='font-bold text-lg'>{selectedMatch.teamB?.name}</div>
                         <div className='mt-2 text-sm text-muted-foreground'>
                           배당 x
-                          {(100 / (matchStats[selectedMatch.id]?.teamBPercent || 50)).toFixed(2)}
+                          {((matchStats[selectedMatch.id]?.teamBPercent ?? 0) === 0
+                            ? 1.0
+                            : 100 / matchStats[selectedMatch.id]?.teamBPercent
+                          ).toFixed(2)}
                         </div>
                         {selectedTeam === 'B' && (
                           <CheckCircle2 className='mx-auto mt-2 h-6 w-6 text-accent' />
@@ -511,10 +546,14 @@ export default function PredictionsPage() {
                         +
                         {Math.floor(
                           Number(betAmount) *
-                            (100 /
-                              (matchStats[selectedMatch.id]?.[
-                                selectedTeam === 'A' ? 'teamAPercent' : 'teamBPercent'
-                              ] || 50)),
+                            ((matchStats[selectedMatch.id]?.[
+                              selectedTeam === 'A' ? 'teamAPercent' : 'teamBPercent'
+                            ] ?? 0) === 0
+                              ? 1.0
+                              : 100 /
+                                matchStats[selectedMatch.id]?.[
+                                  selectedTeam === 'A' ? 'teamAPercent' : 'teamBPercent'
+                                ]),
                         ).toLocaleString()}{' '}
                         P
                       </p>

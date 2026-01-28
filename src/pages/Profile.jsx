@@ -39,7 +39,7 @@ import {
 } from 'lucide-react'
 import { useUser } from '@/contexts/UserContext'
 import { SportProfilesSection } from '@/components/profile/SportProfilesSection'
-import { apiClient, predictionService, userService } from '@/api'
+import { apiClient, predictionService, userService, teamService } from '@/api'
 
 export default function Profile() {
   const navigate = useNavigate()
@@ -63,7 +63,7 @@ export default function Profile() {
 
   // ⭐️ [추가] 유저 정보가 없으면 로딩 표시 (user.name 등 참조 에러 방지)
   if (!user) {
-    return <div className="p-8 text-center">사용자 정보를 확인 중입니다...</div>
+    return <div className='p-8 text-center'>사용자 정보를 확인 중입니다...</div>
   }
 
   // Fetch profile data
@@ -84,9 +84,13 @@ export default function Profile() {
         const correct = userPredictions.filter((p) => p.isCorrect).length
         setStats({ totalPredictions: total, correctPredictions: correct })
 
-        // TODO: Fetch teams when API is available
-        // const teamsRes = await userService.getUserTeams()
-        // setTeams(teamsRes.data.data)
+        // 1. 소속 팀 조회
+        const teamsRes = await teamService.getMyTeams()
+        setTeams(teamsRes.data.data || [])
+
+        // 2. 대회 기록 조회
+        const historyRes = await userService.getTournamentHistory()
+        setTournamentHistory(historyRes.data.data || [])
       } catch (error) {
         console.error('Failed to load profile data:', error)
       } finally {
@@ -218,14 +222,6 @@ export default function Profile() {
                         id='nickname'
                         value={editForm.nickname}
                         onChange={(e) => setEditForm({ ...editForm, nickname: e.target.value })}
-                      />
-                    </div>
-                    <div className='space-y-2'>
-                      <Label htmlFor='department'>소속</Label>
-                      <Input
-                        id='department'
-                        value={editForm.department}
-                        onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
                       />
                     </div>
                   </div>
@@ -486,7 +482,7 @@ export default function Profile() {
         characterImageUrl={user?.characterImageUrl || user?.avatarUrl || null}
         onImageUpload={handleImageUpload}
         uploadingImage={uploadingImage}
-        sportProfiles={user?.sportProfiles || {}}
+        sportProfiles={user?.profiles || {}} // ⭐️ 백엔드에서 user.profiles로 보내줍니다.
       />
     </div>
   )

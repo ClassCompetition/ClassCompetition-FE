@@ -32,9 +32,12 @@ const formatTypes = [
     name: '리그',
     description: '모든 팀이 서로 경기',
   },
+  {
+    id: 'hybrid',
+    name: '하이브리드',
+    description: '예선(리그) 후 본선(토너먼트) 진행',
+  },
 ]
-
-const teamCounts = [4, 8, 16]
 
 const bracketGenerationTypes = [
   {
@@ -56,7 +59,9 @@ export default function TournamentCreate() {
   const [tournamentName, setTournamentName] = useState('')
   const [selectedSport, setSelectedSport] = useState('')
   const [selectedFormat, setSelectedFormat] = useState('')
-  const [teamCount, setTeamCount] = useState(null)
+
+  const [groupCount, setGroupCount] = useState(1)
+  const [playoffTeams, setPlayoffTeams] = useState(4)
   const [bracketGeneration, setBracketGeneration] = useState('')
   const [startDate, setStartDate] = useState()
   const [endDate, setEndDate] = useState()
@@ -78,11 +83,13 @@ export default function TournamentCreate() {
       const tournamentData = {
         name: tournamentName,
         sport: selectedSport,
-        format: selectedFormat.toUpperCase(), // 'TOURNAMENT' or 'LEAGUE'
-        description: `${selectedFormat === 'tournament' ? '토너먼트' : '리그'} 형식의 ${selectedSport} 대회입니다.`,
+        format: selectedFormat.toUpperCase(), // 'TOURNAMENT', 'LEAGUE', 'HYBRID'
+        description: `${selectedFormat === 'tournament' ? '토너먼트' : selectedFormat === 'league' ? '리그' : '하이브리드'} 형식의 ${selectedSport} 대회입니다.`,
         isPrivate,
         startDate: startDate ? startDate.toISOString() : null,
         endDate: endDate ? endDate.toISOString() : null,
+        groupCount: selectedFormat === 'league' || selectedFormat === 'hybrid' ? groupCount : null,
+        playoffTeams: selectedFormat === 'hybrid' ? playoffTeams : null,
       }
 
       console.log('Creating tournament:', tournamentData)
@@ -104,9 +111,9 @@ export default function TournamentCreate() {
     tournamentName &&
     selectedSport &&
     selectedFormat &&
-    teamCount &&
+    selectedFormat &&
     startDate &&
-    (selectedFormat === 'league' || bracketGeneration)
+    (selectedFormat === 'league' || selectedFormat === 'hybrid' || bracketGeneration)
 
   return (
     <div className='mx-auto max-w-2xl space-y-6'>
@@ -170,49 +177,55 @@ export default function TournamentCreate() {
               <RadioGroup
                 value={selectedFormat}
                 onValueChange={setSelectedFormat}
-                className='grid gap-3 sm:grid-cols-2'
+                className='grid gap-3 sm:grid-cols-3'
               >
                 {formatTypes.map((formatType) => (
                   <Label
                     key={formatType.id}
                     htmlFor={`format-${formatType.id}`}
                     className={cn(
-                      'flex cursor-pointer flex-col gap-1 rounded-lg border p-4 transition-all hover:border-primary/50',
+                      'flex cursor-pointer flex-col items-center text-center gap-1 rounded-lg border p-4 transition-all hover:border-primary/50',
                       selectedFormat === formatType.id
                         ? 'border-primary bg-primary/5'
                         : 'border-border',
                     )}
                   >
-                    <div className='flex items-center gap-2'>
+                    <div className='flex items-center justify-center gap-2'>
                       <RadioGroupItem value={formatType.id} id={`format-${formatType.id}`} />
                       <span className='font-medium text-foreground'>{formatType.name}</span>
                     </div>
-                    <p className='pl-6 text-xs text-muted-foreground'>{formatType.description}</p>
+                    <p className='text-xs text-muted-foreground'>{formatType.description}</p>
                   </Label>
                 ))}
               </RadioGroup>
             </div>
 
-            <div className='space-y-3'>
-              <Label>참가 팀 수</Label>
-              <div className='flex gap-3'>
-                {teamCounts.map((count) => (
-                  <Button
-                    key={count}
-                    type='button'
-                    variant={teamCount === count ? 'default' : 'outline'}
-                    className={cn(
-                      'flex-1',
-                      teamCount === count &&
-                        'bg-primary text-primary-foreground hover:bg-primary/90',
-                    )}
-                    onClick={() => setTeamCount(count)}
-                  >
-                    {count}팀
-                  </Button>
-                ))}
+            {(selectedFormat === 'league' || selectedFormat === 'hybrid') && (
+              <div className='grid gap-4 sm:grid-cols-2'>
+                <div className='space-y-2'>
+                  <Label>조(Group) 개수</Label>
+                  <Input
+                    type='number'
+                    min='1'
+                    value={groupCount}
+                    onChange={(e) => setGroupCount(Math.max(1, parseInt(e.target.value) || 1))}
+                  />
+                </div>
+                {selectedFormat === 'hybrid' && (
+                  <div className='space-y-2'>
+                    <Label>본선 진출 팀 수</Label>
+                    <Input
+                      type='number'
+                      min='2'
+                      value={playoffTeams}
+                      onChange={(e) => setPlayoffTeams(Math.max(2, parseInt(e.target.value) || 2))}
+                    />
+                  </div>
+                )}
               </div>
-            </div>
+            )}
+
+            {/* 참가 팀 수 입력 제거됨 (동적 모집) */}
 
             {selectedFormat === 'tournament' && (
               <div className='space-y-3'>

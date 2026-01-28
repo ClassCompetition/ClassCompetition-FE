@@ -29,7 +29,15 @@ export const userService = {
    * @returns {Promise} 수정 결과
    */
   updateSportProfile: (sportType, data) => {
-    return apiClient.put(`/api/users/profile/sports/${sportType}`, data)
+    return apiClient.put(`/users/profile/sports/${sportType}`, data)
+  },
+
+  /**
+   * 대회 참가 기록 조회
+   * @returns {Promise} 대회 참가 이력 리스트
+   */
+  getTournamentHistory: () => {
+    return apiClient.get('/users/profile/tournaments')
   },
 
   /**

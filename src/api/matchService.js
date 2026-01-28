@@ -19,10 +19,19 @@ export const matchService = {
    * @param {string|number} id - 경기 ID
    * @returns {Promise} 경기 상세 정보
    */
-  getMatchById: (id) => {
-    return apiClient.get(`/api/matches/${id}`)
+  getTournamentMatchById: (tournamentId, matchId) => {
+    return apiClient.get(`/tournaments/${tournamentId}/matches/${matchId}`)
   },
 
+  // (선택) 기존 getMatchById가 필요하면 /api 제거
+  getMatchById: (id) => {
+    return apiClient.get(`/matches/${id}`)
+  },
+
+  // (선택) updateMatchResult도 /api 제거 (baseURL이 /api라면)
+  updateMatchResult: (id, data) => {
+    return apiClient.put(`/matches/${id}/score`, data)
+  },
   /**
    * 경기 생성 (관리자)
    * @param {Object} data - 경기 정보
@@ -30,16 +39,6 @@ export const matchService = {
    */
   createMatch: (data) => {
     return apiClient.post('/matches', data)
-  },
-
-  /**
-   * 경기 결과 입력/수정 (관리자)
-   * @param {string|number} id - 경기 ID
-   * @param {Object} data - { teamAScore, teamBScore, winnerTeamId, status }
-   * @returns {Promise} 업데이트 결과
-   */
-  updateMatchResult: (id, data) => {
-    return apiClient.put(`/api/matches/${id}/result`, data)
   },
 
   /**

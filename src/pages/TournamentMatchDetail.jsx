@@ -20,11 +20,18 @@ export default function TournamentMatchDetail() {
   // 3. 페이지 진입 시 데이터 로드
   useEffect(() => {
     if (tournamentId && matchId) {
+      console.log(`[TournamentMatchDetail] Loading match: ${tournamentId}, ${matchId}`)
       loadMatchData(tournamentId, matchId)
     }
     // 언마운트 시 데이터 초기화
     return () => clearMatchData()
   }, [tournamentId, matchId, loadMatchData, clearMatchData])
+
+  useEffect(() => {
+    if (matchData) {
+      console.log('[TournamentMatchDetail] matchData updated:', matchData)
+    }
+  }, [matchData])
 
   // 로딩 상태
   if (isLoading) {

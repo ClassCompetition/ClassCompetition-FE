@@ -89,7 +89,7 @@ export default function Tournaments() {
                 </div>
                 <div className='flex items-center gap-2'>
                   <Users className='h-4 w-4' />
-                  <span>{tournament.teams?.length || 0}팀 참가</span>
+                  <span>{tournament.teamCount || 0}팀 참가</span>
                 </div>
                 {tournament.startDate && (
                   <div className='flex items-center gap-2'>
