@@ -30,12 +30,12 @@ export function PendingRequestsList({
         ) : (
           <div className='space-y-2'>
             {pendingRequests.map((request) => {
-               // ⭐️ [수정] 데이터 구조 안전하게 접근 (request.user.name)
-               const userName = request.user?.name || request.name || '신청자';
-               const userInitial = userName[0] || '?';
-               const avatarUrl = request.user?.avatarUrl;
+              // ⭐️ [수정] 데이터 구조 안전하게 접근 (request.user.name)
+              const userName = request.user?.name || request.name || '신청자'
+              const userInitial = userName[0] || '?'
+              const avatarUrl = request.user?.avatarUrl
 
-               return (
+              return (
                 <div key={request.id} className='rounded-lg border border-border p-3'>
                   <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-3'>

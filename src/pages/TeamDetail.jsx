@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import apiClient from '@/api/api' 
+import apiClient from '@/api/api'
 import { useUser } from '@/contexts/UserContext'
 
 import { TeamHeader } from '@/components/team/TeamHeader'
@@ -13,7 +13,7 @@ import { Loader2, Pencil, ShieldAlert } from 'lucide-react'
 
 import { TacticalBoard } from '@/components/tactics/TacticalBoard'
 // ⭐️ [추가] 설정 다이얼로그 import
-import { TeamSettingsDialog } from '@/components/team/TeamSettingsDialog' 
+import { TeamSettingsDialog } from '@/components/team/TeamSettingsDialog'
 
 export default function TeamDetail() {
   const { id } = useParams()
@@ -23,7 +23,7 @@ export default function TeamDetail() {
   const [teamData, setTeamData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  
+
   const [isRegenerating, setIsRegenerating] = useState(false)
   const [copiedCode, setCopiedCode] = useState(false)
 
@@ -49,26 +49,39 @@ export default function TeamDetail() {
   }, [id])
 
   const handleApproveRequest = async (requestId) => {
-    try { await apiClient.post(`/teams/${id}/approve/${requestId}`); fetchTeamDetail(); } catch (err) { alert('실패'); }
+    try {
+      await apiClient.post(`/teams/${id}/approve/${requestId}`)
+      fetchTeamDetail()
+    } catch (err) {
+      alert('실패')
+    }
   }
-  
+
   const handleRejectRequest = async (requestId) => {
-    if (!confirm('거절하시겠습니까?')) return;
-    try { await apiClient.post(`/teams/${id}/reject/${requestId}`); fetchTeamDetail(); } catch (err) { alert('실패'); }
+    if (!confirm('거절하시겠습니까?')) return
+    try {
+      await apiClient.post(`/teams/${id}/reject/${requestId}`)
+      fetchTeamDetail()
+    } catch (err) {
+      alert('실패')
+    }
   }
-  
-  const handleKickMember = async (mid) => alert('준비 중');
-  
-  const copyInviteCode = () => { 
-    if (!teamData?.inviteCode) return;
-    navigator.clipboard.writeText(teamData.inviteCode); 
-    setCopiedCode(true); 
-    setTimeout(()=>setCopiedCode(false),2000); 
+
+  const handleKickMember = async (mid) => alert('준비 중')
+
+  const copyInviteCode = () => {
+    if (!teamData?.inviteCode) return
+    navigator.clipboard.writeText(teamData.inviteCode)
+    setCopiedCode(true)
+    setTimeout(() => setCopiedCode(false), 2000)
   }
-  
-  const regenerateInviteCode = () => { 
-    setIsRegenerating(true); 
-    setTimeout(() => {setIsRegenerating(false); alert('준비 중');}, 1000); 
+
+  const regenerateInviteCode = () => {
+    setIsRegenerating(true)
+    setTimeout(() => {
+      setIsRegenerating(false)
+      alert('준비 중')
+    }, 1000)
   }
 
   // ⭐️ [추가] 팀 정보 업데이트 핸들러 (설정 모달에서 호출)
@@ -79,23 +92,28 @@ export default function TeamDetail() {
       await apiClient.put(`/teams/${id}`, {
         name: updatedData.name,
         description: updatedData.description,
-      });
+      })
 
       // 2. 멤버 포지션 업데이트 로직
       // 백엔드가 멤버 일괄 업데이트를 지원하지 않는다면 반복문으로 처리해야 할 수도 있습니다.
       // 현재는 팀 정보 수정이 성공했다고 가정하고 새로고침합니다.
-      
-      alert('팀 설정이 저장되었습니다.');
-      await fetchTeamDetail(); // 데이터 갱신
-      setIsSettingsOpen(false); // 모달 닫기
+
+      alert('팀 설정이 저장되었습니다.')
+      await fetchTeamDetail() // 데이터 갱신
+      setIsSettingsOpen(false) // 모달 닫기
     } catch (err) {
-      console.error('팀 수정 실패:', err);
-      alert(err.response?.data?.error?.message || '팀 정보 수정에 실패했습니다.');
+      console.error('팀 수정 실패:', err)
+      alert(err.response?.data?.error?.message || '팀 정보 수정에 실패했습니다.')
     }
   }
 
-  if (loading) return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin" /></div>
-  if (error || !teamData) return <div className="p-10 text-center text-red-500">{error}</div>
+  if (loading)
+    return (
+      <div className='flex h-screen items-center justify-center'>
+        <Loader2 className='animate-spin' />
+      </div>
+    )
+  if (error || !teamData) return <div className='p-10 text-center text-red-500'>{error}</div>
 
   const isLeader = teamData.currentUserRole === 'leader'
   const mainTactic = teamData.representativeTactic
@@ -126,10 +144,10 @@ export default function TeamDetail() {
         <TabsContent value='members' className='space-y-4'>
           <div className='grid gap-6 md:grid-cols-2'>
             <TeamMembersList
-              members={teamData.members} 
+              members={teamData.members}
               isLeader={isLeader}
               handleKickMember={handleKickMember}
-              sportType={teamData.sportType} 
+              sportType={teamData.sportType}
               teamName={teamData.name}
               mainTactic={mainTactic}
             />
@@ -152,25 +170,25 @@ export default function TeamDetail() {
                   <ShieldAlert className='h-5 w-5 text-primary' />
                   <h3 className='font-bold text-lg'>대표 전술: {mainTactic.name}</h3>
                 </div>
-                <Button 
-                   size='sm' 
-                   onClick={() => navigate('/dashboard/tactics', { state: { team: teamData } })}
+                <Button
+                  size='sm'
+                  onClick={() => navigate('/dashboard/tactics', { state: { team: teamData } })}
                 >
                   <Pencil className='mr-2 h-4 w-4' /> 전술 관리 / 변경
                 </Button>
               </div>
 
               <div className='rounded-xl border border-border bg-card p-4 shadow-sm'>
-                 <div className='pointer-events-none'>
-                    <TacticalBoard
-                      boardType={mainTactic.boardType}
-                      positions={mainTactic.positions}
-                      isReadOnly={true}
-                      onPositionChange={() => {}}
-                      draggingId={null}
-                      onDraggingChange={() => {}}
-                    />
-                 </div>
+                <div className='pointer-events-none'>
+                  <TacticalBoard
+                    boardType={mainTactic.boardType}
+                    positions={mainTactic.positions}
+                    isReadOnly={true}
+                    onPositionChange={() => {}}
+                    draggingId={null}
+                    onDraggingChange={() => {}}
+                  />
+                </div>
               </div>
             </div>
           ) : (
@@ -180,7 +198,8 @@ export default function TeamDetail() {
               </div>
               <h3 className='text-lg font-bold mb-1'>대표 전술이 없습니다</h3>
               <p className='text-muted-foreground mb-6 text-sm'>
-                아직 팀의 대표 전술이 설정되지 않았습니다.<br/>
+                아직 팀의 대표 전술이 설정되지 않았습니다.
+                <br />
                 전술 관리 페이지에서 전술을 생성하고 대표 전술로 지정해보세요.
               </p>
               <Button onClick={() => navigate('/dashboard/tactics', { state: { team: teamData } })}>
@@ -191,7 +210,7 @@ export default function TeamDetail() {
         </TabsContent>
 
         <TabsContent value='tournaments'>
-           <div className='text-center p-8 text-muted-foreground'>아직 경기 기록이 없습니다.</div>
+          <div className='text-center p-8 text-muted-foreground'>아직 경기 기록이 없습니다.</div>
         </TabsContent>
       </Tabs>
 
