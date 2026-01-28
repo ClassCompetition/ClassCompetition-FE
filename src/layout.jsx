@@ -1,6 +1,7 @@
 import { Link, useLocation, Outlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import Logo from '@/assets/Logo.png'
 import { useState } from 'react'
 import {
   Trophy,
@@ -109,9 +110,7 @@ export function TopHeader({ onMobileMenuClick }) {
 
       {/* 2. 로고 (헤더 좌측 고정) */}
       <Link to='/dashboard' className='flex items-center gap-2'>
-        <div className='flex h-8 w-8 items-center justify-center rounded-lg text-white font-bold bg-primary'>
-          매
-        </div>
+        <img className='w-17 mt-1' src={Logo} />
         <span className='text-lg font-bold text-foreground'>매점빵</span>
       </Link>
 
@@ -151,7 +150,10 @@ export default function DashboardLayout() {
             />
             <aside className='fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-card lg:hidden'>
               <div className='flex h-16 items-center justify-between px-4 border-b border-border'>
-                <span className='font-bold text-lg'>MatchUp</span>
+                <span className='flex items-center font-bold text-lg'>
+                  <img className='w-17 mt-1 mr-2' src={Logo} />
+                  매점빵
+                </span>
                 <Button variant='ghost' size='icon' onClick={() => setMobileMenuOpen(false)}>
                   <X className='h-5 w-5' />
                 </Button>
